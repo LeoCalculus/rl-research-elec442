@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "model_sha256": "ae33ea8404124e6d4cbeb188d1e061c68654ee5a1589a560d6f50884b3c8ea10",
+  "backend": "mujoco_warp",
+  "device": "NVIDIA GeForce RTX 5080 Laptop GPU",
+  "worlds": 64,
+  "steps_per_world": 1001,
+  "timed_seconds": 0.8638515000056941,
+  "environment_steps_per_second": 74086.80774366675,
+  "buffers": {
+    "nacon": {
+      "min": 1233.0,
+      "max": 1233.0
+    },
+    "nefc": {
+      "min": 66.0,
+      "max": 122.0
+    },
+    "overflow": {
+      "min": 0.0,
+      "max": 0.0
+    }
+  },
+  "final_base_height_range_m": [
+    0.30781635642051697,
+    0.3182886838912964
+  ],
+  "scope": "Passive contact smoke test, no policy/controller; not optimized RL throughput"
+}

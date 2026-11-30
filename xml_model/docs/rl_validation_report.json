@@ -1,0 +1,178 @@
+{
+  "model_sha256": "aa3566dca27eb7a00f35c453bacfff8f593f495c784acb9299e74e4d7858ad97",
+  "source_sha256": "9926e6e13d5dc8449e1ee484db6a4a7588c354bbf03794ad9b7a55455389743a",
+  "mujoco_version": "3.11.0",
+  "invariants": {
+    "status": "PASS",
+    "exact_array_checks": 32,
+    "nq": 43,
+    "nv": 42,
+    "nu": 24,
+    "total_mass_kg": 25.5,
+    "visuals_and_hidden_references_preserved": true,
+    "joint_and_actuator_names_and_indices_preserved": true
+  },
+  "geometry": {
+    "status": "PASS",
+    "collision_geoms": 169,
+    "types": {
+      "box": 22,
+      "mesh": 107,
+      "cylinder": 40
+    },
+    "max_convex_vertices": 48,
+    "source_components_enclosed": 1125,
+    "source_vertices_checked": 4759610,
+    "max_outside_plane_distance_m": 0.0,
+    "small_parts_without_separate_envelope": 188,
+    "wheel_axis_alignment_and_dimensions": "PASS",
+    "wrist_side_clearance": "PASS"
+  },
+  "masks": {
+    "status": "PASS",
+    "pairs_checked": 28730,
+    "default_mjlab_terrain": "PASS",
+    "python_callbacks_required": false
+  },
+  "chassis_contacts": {
+    "status": "PASS",
+    "explicit_pairs": 1584,
+    "detected_chassis_body_pairs": [
+      [
+        "base_link",
+        "body_front"
+      ],
+      [
+        "base_link",
+        "body_middle"
+      ],
+      [
+        "body_front",
+        "body_middle"
+      ]
+    ],
+    "torque_stop_fixture": [
+      {
+        "contacts_enabled": true,
+        "seconds": 2.9999999999997806,
+        "applied_torque_nm": 10,
+        "front_fold_travel_deg": 2.6343402333659096,
+        "peak_contact_force_n": 107.1710751363644
+      },
+      {
+        "contacts_enabled": false,
+        "seconds": 1.0000000000000007,
+        "applied_torque_nm": 10,
+        "front_fold_travel_deg": 1350.1649385452567,
+        "peak_contact_force_n": 0.0
+      }
+    ]
+  },
+  "passive_aux_wheels": {
+    "status": "PASS",
+    "method": "Unpowered carriage released at 0.3m/s; ground contact spins each actual wheel",
+    "wheels": [
+      {
+        "body": "right_front_aux_wheel",
+        "actuators": 0,
+        "seconds": 0.5000000000000003,
+        "angle_rad": 4.759212496022448,
+        "forward_speed_m_s": 0.2897516485682,
+        "angular_speed_rad_s": 9.681326030036207,
+        "rolling_slip_m_s": 0.0006891088549296209
+      },
+      {
+        "body": "left_front_aux_wheel",
+        "actuators": 0,
+        "seconds": 0.5000000000000003,
+        "angle_rad": 4.7565070487799455,
+        "forward_speed_m_s": 0.29146185546204256,
+        "angular_speed_rad_s": 9.736896640575495,
+        "rolling_slip_m_s": 0.0006931084111970742
+      },
+      {
+        "body": "right_rear_aux_wheel",
+        "actuators": 0,
+        "seconds": 0.5000000000000003,
+        "angle_rad": 4.770530630216754,
+        "forward_speed_m_s": 0.2907354800413689,
+        "angular_speed_rad_s": 9.71414497641793,
+        "rolling_slip_m_s": 0.0006898490835464122
+      },
+      {
+        "body": "left_rear_aux_wheel",
+        "actuators": 0,
+        "seconds": 0.5000000000000003,
+        "angle_rad": 4.7820426096135895,
+        "forward_speed_m_s": 0.2896032353757011,
+        "angular_speed_rad_s": 9.67471314475187,
+        "rolling_slip_m_s": 0.0006859166638011338
+      }
+    ]
+  },
+  "contacts": {
+    "status": "PASS",
+    "cad_zero_penetrations": 0,
+    "lowered_pose_contacts": [
+      {
+        "geom1": "ground",
+        "geom2": "right_front_wheel_collision",
+        "distance_m": -0.01002152497077509
+      },
+      {
+        "geom1": "ground",
+        "geom2": "right_front_wheel_collision",
+        "distance_m": -0.01002152497077509
+      },
+      {
+        "geom1": "ground",
+        "geom2": "left_front_wheel_collision",
+        "distance_m": -0.010021524970778704
+      },
+      {
+        "geom1": "ground",
+        "geom2": "left_front_wheel_collision",
+        "distance_m": -0.010021524970778704
+      }
+    ],
+    "random_pose_count": 160,
+    "detected_cross_limb_body_pairs": 111,
+    "rollouts": [
+      {
+        "seed": 0,
+        "steps": 3000,
+        "final_time_s": 2.9999999999997806,
+        "max_contacts": 84,
+        "max_abs_joint_or_base_speed": 55.61051653348123,
+        "final_base_height_m": 0.31096023520769583,
+        "warnings": 0
+      },
+      {
+        "seed": 1,
+        "steps": 3000,
+        "final_time_s": 2.9999999999997806,
+        "max_contacts": 73,
+        "max_abs_joint_or_base_speed": 25.468792150728696,
+        "final_base_height_m": 0.29803330844490694,
+        "warnings": 0
+      },
+      {
+        "seed": 2,
+        "steps": 3000,
+        "final_time_s": 2.9999999999997806,
+        "max_contacts": 68,
+        "max_abs_joint_or_base_speed": 40.708370103077016,
+        "final_base_height_m": 0.32642898216270344,
+        "warnings": 0
+      }
+    ],
+    "scope": "Passive contact/numerical stability; not a balance or RL learning test"
+  },
+  "benchmark": {
+    "source_with_matching_limb_masks_median_forward_ms": 0.31727000003027367,
+    "p2_rl_median_forward_ms": 0.2548777778024992,
+    "forward_time_ratio": 1.2447927111014019,
+    "scope": "CPU mj_forward on the same 90 poses and limb masks; only RL has explicit chassis pairs. No rendering; not end-to-end RL throughput or an isolated geometry comparison."
+  },
+  "status": "PASS"
+}

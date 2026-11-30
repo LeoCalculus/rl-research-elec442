@@ -1,0 +1,615 @@
+{
+  "model": "p2_complete_reconfigurable.xml",
+  "control_unit": "joint torque Nm; gear=1; motor selection and limits per model_evaluation/motors.txt",
+  "actuators": {
+    "body_rear_fold": {
+      "actuator_id": 0,
+      "joint_id": 1,
+      "qposadr": 7,
+      "dofadr": 6,
+      "ctrlrange": [
+        -54.0,
+        54.0
+      ],
+      "forcerange": [
+        -54.0,
+        54.0
+      ],
+      "motor": {
+        "model_id": 1.0,
+        "rated_torque_Nm": 35.0,
+        "torque_limit_Nm": 54.0,
+        "rated_speed_rpm": 25.0,
+        "rated_speed_rad_s": 2.6179938779914944,
+        "catalogue_internal_reduction_ratio": 100.0,
+        "brake_present": 1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "body_front_fold": {
+      "actuator_id": 1,
+      "joint_id": 2,
+      "qposadr": 8,
+      "dofadr": 7,
+      "ctrlrange": [
+        -54.0,
+        54.0
+      ],
+      "forcerange": [
+        -54.0,
+        54.0
+      ],
+      "motor": {
+        "model_id": 1.0,
+        "rated_torque_Nm": 35.0,
+        "torque_limit_Nm": 54.0,
+        "rated_speed_rpm": 25.0,
+        "rated_speed_rad_s": 2.6179938779914944,
+        "catalogue_internal_reduction_ratio": 100.0,
+        "brake_present": 1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "right_rear_hip_swing": {
+      "actuator_id": 2,
+      "joint_id": 17,
+      "qposadr": 23,
+      "dofadr": 22,
+      "ctrlrange": [
+        -97.0,
+        97.0
+      ],
+      "forcerange": [
+        -97.0,
+        97.0
+      ],
+      "motor": {
+        "model_id": 2.0,
+        "rated_torque_Nm": 30.0,
+        "torque_limit_Nm": 97.0,
+        "rated_speed_rpm": 40.0,
+        "rated_speed_rad_s": 4.1887902047863905,
+        "catalogue_internal_reduction_ratio": 48.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "right_rear_thigh_pitch": {
+      "actuator_id": 3,
+      "joint_id": 18,
+      "qposadr": 24,
+      "dofadr": 23,
+      "ctrlrange": [
+        -97.0,
+        97.0
+      ],
+      "forcerange": [
+        -97.0,
+        97.0
+      ],
+      "motor": {
+        "model_id": 2.0,
+        "rated_torque_Nm": 30.0,
+        "torque_limit_Nm": 97.0,
+        "rated_speed_rpm": 40.0,
+        "rated_speed_rad_s": 4.1887902047863905,
+        "catalogue_internal_reduction_ratio": 48.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "right_rear_knee_motor": {
+      "actuator_id": 4,
+      "joint_id": 19,
+      "qposadr": 25,
+      "dofadr": 24,
+      "ctrlrange": [
+        -97.0,
+        97.0
+      ],
+      "forcerange": [
+        -97.0,
+        97.0
+      ],
+      "motor": {
+        "model_id": 2.0,
+        "rated_torque_Nm": 30.0,
+        "torque_limit_Nm": 97.0,
+        "rated_speed_rpm": 40.0,
+        "rated_speed_rad_s": 4.1887902047863905,
+        "catalogue_internal_reduction_ratio": 48.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "right_rear_wheel_spin": {
+      "actuator_id": 5,
+      "joint_id": 22,
+      "qposadr": 28,
+      "dofadr": 27,
+      "ctrlrange": [
+        -4.5,
+        4.5
+      ],
+      "forcerange": [
+        -4.5,
+        4.5
+      ],
+      "motor": {
+        "model_id": 3.0,
+        "rated_torque_Nm": 3.0,
+        "torque_limit_Nm": 4.5,
+        "rated_speed_rpm": 469.0,
+        "rated_speed_rad_s": 49.113565151120426,
+        "catalogue_internal_reduction_ratio": 19.203208556149733,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "right_front_hip_swing": {
+      "actuator_id": 6,
+      "joint_id": 3,
+      "qposadr": 9,
+      "dofadr": 8,
+      "ctrlrange": [
+        -97.0,
+        97.0
+      ],
+      "forcerange": [
+        -97.0,
+        97.0
+      ],
+      "motor": {
+        "model_id": 2.0,
+        "rated_torque_Nm": 30.0,
+        "torque_limit_Nm": 97.0,
+        "rated_speed_rpm": 40.0,
+        "rated_speed_rad_s": 4.1887902047863905,
+        "catalogue_internal_reduction_ratio": 48.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "right_front_thigh_pitch": {
+      "actuator_id": 7,
+      "joint_id": 4,
+      "qposadr": 10,
+      "dofadr": 9,
+      "ctrlrange": [
+        -97.0,
+        97.0
+      ],
+      "forcerange": [
+        -97.0,
+        97.0
+      ],
+      "motor": {
+        "model_id": 2.0,
+        "rated_torque_Nm": 30.0,
+        "torque_limit_Nm": 97.0,
+        "rated_speed_rpm": 40.0,
+        "rated_speed_rad_s": 4.1887902047863905,
+        "catalogue_internal_reduction_ratio": 48.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "right_front_knee_motor": {
+      "actuator_id": 8,
+      "joint_id": 5,
+      "qposadr": 11,
+      "dofadr": 10,
+      "ctrlrange": [
+        -97.0,
+        97.0
+      ],
+      "forcerange": [
+        -97.0,
+        97.0
+      ],
+      "motor": {
+        "model_id": 2.0,
+        "rated_torque_Nm": 30.0,
+        "torque_limit_Nm": 97.0,
+        "rated_speed_rpm": 40.0,
+        "rated_speed_rad_s": 4.1887902047863905,
+        "catalogue_internal_reduction_ratio": 48.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "right_front_wheel_spin": {
+      "actuator_id": 9,
+      "joint_id": 8,
+      "qposadr": 14,
+      "dofadr": 13,
+      "ctrlrange": [
+        -4.5,
+        4.5
+      ],
+      "forcerange": [
+        -4.5,
+        4.5
+      ],
+      "motor": {
+        "model_id": 3.0,
+        "rated_torque_Nm": 3.0,
+        "torque_limit_Nm": 4.5,
+        "rated_speed_rpm": 469.0,
+        "rated_speed_rad_s": 49.113565151120426,
+        "catalogue_internal_reduction_ratio": 19.203208556149733,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "left_front_hip_swing": {
+      "actuator_id": 10,
+      "joint_id": 10,
+      "qposadr": 16,
+      "dofadr": 15,
+      "ctrlrange": [
+        -97.0,
+        97.0
+      ],
+      "forcerange": [
+        -97.0,
+        97.0
+      ],
+      "motor": {
+        "model_id": 2.0,
+        "rated_torque_Nm": 30.0,
+        "torque_limit_Nm": 97.0,
+        "rated_speed_rpm": 40.0,
+        "rated_speed_rad_s": 4.1887902047863905,
+        "catalogue_internal_reduction_ratio": 48.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "left_front_thigh_pitch": {
+      "actuator_id": 11,
+      "joint_id": 11,
+      "qposadr": 17,
+      "dofadr": 16,
+      "ctrlrange": [
+        -97.0,
+        97.0
+      ],
+      "forcerange": [
+        -97.0,
+        97.0
+      ],
+      "motor": {
+        "model_id": 2.0,
+        "rated_torque_Nm": 30.0,
+        "torque_limit_Nm": 97.0,
+        "rated_speed_rpm": 40.0,
+        "rated_speed_rad_s": 4.1887902047863905,
+        "catalogue_internal_reduction_ratio": 48.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "left_front_knee_motor": {
+      "actuator_id": 12,
+      "joint_id": 12,
+      "qposadr": 18,
+      "dofadr": 17,
+      "ctrlrange": [
+        -97.0,
+        97.0
+      ],
+      "forcerange": [
+        -97.0,
+        97.0
+      ],
+      "motor": {
+        "model_id": 2.0,
+        "rated_torque_Nm": 30.0,
+        "torque_limit_Nm": 97.0,
+        "rated_speed_rpm": 40.0,
+        "rated_speed_rad_s": 4.1887902047863905,
+        "catalogue_internal_reduction_ratio": 48.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "left_front_wheel_spin": {
+      "actuator_id": 13,
+      "joint_id": 15,
+      "qposadr": 21,
+      "dofadr": 20,
+      "ctrlrange": [
+        -4.5,
+        4.5
+      ],
+      "forcerange": [
+        -4.5,
+        4.5
+      ],
+      "motor": {
+        "model_id": 3.0,
+        "rated_torque_Nm": 3.0,
+        "torque_limit_Nm": 4.5,
+        "rated_speed_rpm": 469.0,
+        "rated_speed_rad_s": 49.113565151120426,
+        "catalogue_internal_reduction_ratio": 19.203208556149733,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "left_rear_hip_swing": {
+      "actuator_id": 14,
+      "joint_id": 27,
+      "qposadr": 33,
+      "dofadr": 32,
+      "ctrlrange": [
+        -97.0,
+        97.0
+      ],
+      "forcerange": [
+        -97.0,
+        97.0
+      ],
+      "motor": {
+        "model_id": 2.0,
+        "rated_torque_Nm": 30.0,
+        "torque_limit_Nm": 97.0,
+        "rated_speed_rpm": 40.0,
+        "rated_speed_rad_s": 4.1887902047863905,
+        "catalogue_internal_reduction_ratio": 48.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "left_rear_thigh_pitch": {
+      "actuator_id": 15,
+      "joint_id": 28,
+      "qposadr": 34,
+      "dofadr": 33,
+      "ctrlrange": [
+        -97.0,
+        97.0
+      ],
+      "forcerange": [
+        -97.0,
+        97.0
+      ],
+      "motor": {
+        "model_id": 2.0,
+        "rated_torque_Nm": 30.0,
+        "torque_limit_Nm": 97.0,
+        "rated_speed_rpm": 40.0,
+        "rated_speed_rad_s": 4.1887902047863905,
+        "catalogue_internal_reduction_ratio": 48.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "left_rear_knee_motor": {
+      "actuator_id": 16,
+      "joint_id": 29,
+      "qposadr": 35,
+      "dofadr": 34,
+      "ctrlrange": [
+        -97.0,
+        97.0
+      ],
+      "forcerange": [
+        -97.0,
+        97.0
+      ],
+      "motor": {
+        "model_id": 2.0,
+        "rated_torque_Nm": 30.0,
+        "torque_limit_Nm": 97.0,
+        "rated_speed_rpm": 40.0,
+        "rated_speed_rad_s": 4.1887902047863905,
+        "catalogue_internal_reduction_ratio": 48.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "left_rear_wheel_spin": {
+      "actuator_id": 17,
+      "joint_id": 32,
+      "qposadr": 38,
+      "dofadr": 37,
+      "ctrlrange": [
+        -4.5,
+        4.5
+      ],
+      "forcerange": [
+        -4.5,
+        4.5
+      ],
+      "motor": {
+        "model_id": 3.0,
+        "rated_torque_Nm": 3.0,
+        "torque_limit_Nm": 4.5,
+        "rated_speed_rpm": 469.0,
+        "rated_speed_rad_s": 49.113565151120426,
+        "catalogue_internal_reduction_ratio": 19.203208556149733,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "arm_deploy": {
+      "actuator_id": 18,
+      "joint_id": 23,
+      "qposadr": 29,
+      "dofadr": 28,
+      "ctrlrange": [
+        -40.0,
+        40.0
+      ],
+      "forcerange": [
+        -40.0,
+        40.0
+      ],
+      "motor": {
+        "model_id": 4.0,
+        "rated_torque_Nm": 12.0,
+        "torque_limit_Nm": 40.0,
+        "rated_speed_rpm": 36.0,
+        "rated_speed_rad_s": 3.7699111843077517,
+        "catalogue_internal_reduction_ratio": 40.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "arm_pitch": {
+      "actuator_id": 19,
+      "joint_id": 24,
+      "qposadr": 30,
+      "dofadr": 29,
+      "ctrlrange": [
+        -40.0,
+        40.0
+      ],
+      "forcerange": [
+        -40.0,
+        40.0
+      ],
+      "motor": {
+        "model_id": 4.0,
+        "rated_torque_Nm": 12.0,
+        "torque_limit_Nm": 40.0,
+        "rated_speed_rpm": 36.0,
+        "rated_speed_rad_s": 3.7699111843077517,
+        "catalogue_internal_reduction_ratio": 40.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "hand_roll": {
+      "actuator_id": 20,
+      "joint_id": 25,
+      "qposadr": 31,
+      "dofadr": 30,
+      "ctrlrange": [
+        -40.0,
+        40.0
+      ],
+      "forcerange": [
+        -40.0,
+        40.0
+      ],
+      "motor": {
+        "model_id": 4.0,
+        "rated_torque_Nm": 12.0,
+        "torque_limit_Nm": 40.0,
+        "rated_speed_rpm": 36.0,
+        "rated_speed_rad_s": 3.7699111843077517,
+        "catalogue_internal_reduction_ratio": 40.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "left_arm_deploy": {
+      "actuator_id": 21,
+      "joint_id": 33,
+      "qposadr": 39,
+      "dofadr": 38,
+      "ctrlrange": [
+        -40.0,
+        40.0
+      ],
+      "forcerange": [
+        -40.0,
+        40.0
+      ],
+      "motor": {
+        "model_id": 4.0,
+        "rated_torque_Nm": 12.0,
+        "torque_limit_Nm": 40.0,
+        "rated_speed_rpm": 36.0,
+        "rated_speed_rad_s": 3.7699111843077517,
+        "catalogue_internal_reduction_ratio": 40.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "left_arm_pitch": {
+      "actuator_id": 22,
+      "joint_id": 34,
+      "qposadr": 40,
+      "dofadr": 39,
+      "ctrlrange": [
+        -40.0,
+        40.0
+      ],
+      "forcerange": [
+        -40.0,
+        40.0
+      ],
+      "motor": {
+        "model_id": 4.0,
+        "rated_torque_Nm": 12.0,
+        "torque_limit_Nm": 40.0,
+        "rated_speed_rpm": 36.0,
+        "rated_speed_rad_s": 3.7699111843077517,
+        "catalogue_internal_reduction_ratio": 40.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    },
+    "left_hand_roll": {
+      "actuator_id": 23,
+      "joint_id": 35,
+      "qposadr": 41,
+      "dofadr": 40,
+      "ctrlrange": [
+        -40.0,
+        40.0
+      ],
+      "forcerange": [
+        -40.0,
+        40.0
+      ],
+      "motor": {
+        "model_id": 4.0,
+        "rated_torque_Nm": 12.0,
+        "torque_limit_Nm": 40.0,
+        "rated_speed_rpm": 36.0,
+        "rated_speed_rad_s": 3.7699111843077517,
+        "catalogue_internal_reduction_ratio": 40.0,
+        "brake_present": -1.0
+      },
+      "rated_speed_enforced_by_raw_xml": false,
+      "viewer_controller": "render/find_angle.py applies rated target slew/feedback and wheel target limits"
+    }
+  },
+  "motor_source": "model_evaluation/motors.txt",
+  "motor_selection_user_confirmed_unchanged": true,
+  "xml_sha256": "9926e6e13d5dc8449e1ee484db6a4a7588c354bbf03794ad9b7a55455389743a",
+  "passive_joints": [
+    "left_front_aux_wheel_spin",
+    "left_rear_aux_wheel_spin",
+    "right_front_aux_wheel_spin",
+    "right_rear_aux_wheel_spin"
+  ]
+}

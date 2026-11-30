@@ -1,0 +1,974 @@
+{
+  "xml_sha256": "9926e6e13d5dc8449e1ee484db6a4a7588c354bbf03794ad9b7a55455389743a",
+  "mujoco_version": "3.11.0",
+  "source_integrity": {
+    "cad_files_checked": 143,
+    "total_source_files_checked": 143,
+    "changed_files": [],
+    "method": "Current CAD SHA-256 vs read-only native export snapshot"
+  },
+  "optimization_preservation": {
+    "compiled_arrays_checked_by_original_joint_name": [
+      "jnt_type",
+      "jnt_pos",
+      "jnt_axis",
+      "jnt_range",
+      "jnt_limited",
+      "dof_damping",
+      "dof_frictionloss",
+      "dof_armature",
+      "qpos0",
+      "eq_type",
+      "eq_obj1id",
+      "eq_obj2id",
+      "eq_data",
+      "eq_active0",
+      "actuator_trnid",
+      "actuator_gear",
+      "actuator_ctrlrange",
+      "actuator_forcerange",
+      "actuator_user"
+    ],
+    "body_joint_xml_exact": true,
+    "options_constraints_actuators_xml_exact": true,
+    "unchanged_original_link_coms": 29,
+    "unchanged_original_inertials": 26,
+    "fixed_children_added": 1,
+    "passive_wheel_children_added": 4
+  },
+  "motor_groups": {
+    "right_front_hip": {
+      "motor_count": 3,
+      "total_mass_kg": 2.0,
+      "visual_collision_mass_ownership_matches": true
+    },
+    "left_front_hip": {
+      "motor_count": 3,
+      "total_mass_kg": 2.0,
+      "visual_collision_mass_ownership_matches": true
+    },
+    "right_rear_hip": {
+      "motor_count": 3,
+      "total_mass_kg": 2.0,
+      "visual_collision_mass_ownership_matches": true
+    },
+    "left_rear_hip": {
+      "motor_count": 3,
+      "total_mass_kg": 2.0,
+      "visual_collision_mass_ownership_matches": true
+    }
+  },
+  "mass": {
+    "policy": "User-selected p2_rl_web_viewer backup inertials retained. Base_link=2kg, body_middle=3.5kg, body_front=2kg and a separate 2kg battery under body_front are calibrated. Each hip is ONE 2kg group containing all THREE leg motors and their mounting adapters. Their visual and collision geometry belongs to the same hip as their existing mass accounting, not to chassis or upper leg. Chassis, hip, upper-leg and arm inertials are retained. Each auxiliary wheel has an unactuated hinge; its existing mass is split out of the lower leg, preserving their combined mass, COM and inertia at CAD zero. No additional motor or wheel mass.",
+    "raw_visible_kg": 19.249003950240535,
+    "raw_all_leaves_kg": 22.52538640698772,
+    "solidworks_root_kg": 22.5253873620005,
+    "root_minus_leaves_kg": 9.55012779968456e-07,
+    "adopted_total_kg": 25.5,
+    "zero_mass_source_parts": [
+      "P2.10.09-1/REF-J0电机输出转接件.10.09-1",
+      "P2.10.09_Arm-1/REF-J0电机输出转接件.10.09-1",
+      "P3766-P3768SKU4-P3767ENVELOPE-2/P3766-P3768SKU4-P3767ENVELOPE.stp-1/P3767_ASM.stp-1/095-0180-000-TS1_ASM.stp-1/3514_ASM_1112_ASM.stp-1/WIRE_FAN_P3518.stp-1",
+      "REF-J0电机输出转接件.10.09-1",
+      "REF-J0电机输出转接件.10.09-2"
+    ],
+    "bodies": [
+      {
+        "body": "body_middle",
+        "cad_mass_kg": 0.9327662927705547,
+        "adopted_mass_kg": 3.5,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 3.5,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.020470989318124064,
+          -0.3004038397833308,
+          0.31811393687553313
+        ],
+        "max_com_error_m": 0.0,
+        "max_inertia_error_kg_m2": 1.3081009345920595e-09
+      },
+      {
+        "body": "body_front",
+        "cad_mass_kg": 2.41443193116726,
+        "adopted_mass_kg": 2.0,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 2.0,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.018615053338290524,
+          -0.1245543796085335,
+          0.20397962199612424
+        ],
+        "max_com_error_m": 5.551115123125783e-17,
+        "max_inertia_error_kg_m2": 1.1303059209086253e-09
+      },
+      {
+        "body": "base_link",
+        "cad_mass_kg": 1.9951010143610715,
+        "adopted_mass_kg": 2.0,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 2.0,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.00046063212426739216,
+          -0.4662293574544915,
+          0.5222599870043105
+        ],
+        "max_com_error_m": 0.0,
+        "max_inertia_error_kg_m2": 1.9869445912199034e-09
+      },
+      {
+        "body": "battery",
+        "cad_mass_kg": 2.2909180410195877,
+        "adopted_mass_kg": 1.9999999999999998,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 1.9999999999999998,
+        "com_policy": "CAD component COM",
+        "com_world_m": [
+          0.05502045252348058,
+          -0.13549476706175012,
+          0.18978200448487556
+        ],
+        "max_com_error_m": 8.326672684688674e-17,
+        "max_inertia_error_kg_m2": 9.927271213866539e-10
+      },
+      {
+        "body": "right_front_hip",
+        "cad_mass_kg": 0.6795671176310086,
+        "adopted_mass_kg": 1.9999999999999998,
+        "leg_motor_mass_kg": 1.8238793953034884,
+        "other_part_mass_kg": 0.17612060469651136,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.131313736996615,
+          0.03217280086724842,
+          0.1930954672337148
+        ],
+        "max_com_error_m": 5.551115123125783e-17,
+        "max_inertia_error_kg_m2": 3.352846835293164e-09
+      },
+      {
+        "body": "left_front_hip",
+        "cad_mass_kg": 0.6795678410154368,
+        "adopted_mass_kg": 2.0,
+        "leg_motor_mass_kg": 1.823877533913103,
+        "other_part_mass_kg": 0.17612246608689697,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.13131374555833406,
+          0.03216217054514396,
+          0.1930944035105912
+        ],
+        "max_com_error_m": 5.551115123125783e-17,
+        "max_inertia_error_kg_m2": 3.345327667218258e-09
+      },
+      {
+        "body": "left_rear_hip",
+        "cad_mass_kg": 0.6795678410154368,
+        "adopted_mass_kg": 2.0,
+        "leg_motor_mass_kg": 1.823877533913103,
+        "other_part_mass_kg": 0.17612246608689697,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.1313137455583341,
+          -0.5359683662859313,
+          0.6047288454147011
+        ],
+        "max_com_error_m": 0.0,
+        "max_inertia_error_kg_m2": 4.180475410286988e-13
+      },
+      {
+        "body": "right_rear_hip",
+        "cad_mass_kg": 0.6795671176310086,
+        "adopted_mass_kg": 1.9999999999999998,
+        "leg_motor_mass_kg": 1.8238793953034884,
+        "other_part_mass_kg": 0.17612060469651136,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.13131373699661306,
+          -0.5359703723775887,
+          0.6047385508055664
+        ],
+        "max_com_error_m": 0.0,
+        "max_inertia_error_kg_m2": 4.2408698081031204e-13
+      },
+      {
+        "body": "right_front_lower_leg",
+        "cad_mass_kg": 0.5155142831511886,
+        "adopted_mass_kg": 0.5002166376168135,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.5002166376168135,
+        "com_policy": "lower leg residual; combined COM preserved",
+        "com_world_m": [
+          0.20636101066827278,
+          0.1593063667013124,
+          0.1424811508281359
+        ],
+        "max_com_error_m": 8.326672684688674e-17,
+        "max_inertia_error_kg_m2": 7.815373383179836e-09
+      },
+      {
+        "body": "right_rear_lower_leg",
+        "cad_mass_kg": 0.5549295174702259,
+        "adopted_mass_kg": 0.5123361038185953,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.5123361038185953,
+        "com_policy": "lower leg residual; combined COM preserved",
+        "com_world_m": [
+          0.2077914319352413,
+          -0.5749457053567052,
+          0.9931782108923788
+        ],
+        "max_com_error_m": 0.0,
+        "max_inertia_error_kg_m2": 2.338066331796125e-12
+      },
+      {
+        "body": "right_front_upper_leg",
+        "cad_mass_kg": 0.3589691271681831,
+        "adopted_mass_kg": 0.23742824690242068,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.23742824690242068,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.19027541778500137,
+          0.19991358138460433,
+          0.23814345168580198
+        ],
+        "max_com_error_m": 5.551115123125783e-17,
+        "max_inertia_error_kg_m2": 1.343517396401768e-10
+      },
+      {
+        "body": "right_rear_upper_leg",
+        "cad_mass_kg": 0.3589691271681831,
+        "adopted_mass_kg": 0.23742824690242068,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.23742824690242068,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.19027541778499943,
+          -0.6262595726963418,
+          0.7521152909142483
+        ],
+        "max_com_error_m": 1.1102230246251565e-16,
+        "max_inertia_error_kg_m2": 1.375673140940198e-10
+      },
+      {
+        "body": "left_front_lower_leg",
+        "cad_mass_kg": 0.5155142831511885,
+        "adopted_mass_kg": 0.49720424807443026,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.49720424807443026,
+        "com_policy": "lower leg residual; combined COM preserved",
+        "com_world_m": [
+          -0.2063610106682725,
+          0.15943827044095651,
+          0.1425369930537509
+        ],
+        "max_com_error_m": 8.326672684688674e-17,
+        "max_inertia_error_kg_m2": 6.417348626103344e-11
+      },
+      {
+        "body": "left_front_upper_leg",
+        "cad_mass_kg": 0.35896912716818313,
+        "adopted_mass_kg": 0.23742824690242073,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.23742824690242073,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.19027541778500076,
+          0.1999135813846054,
+          0.23814345168580114
+        ],
+        "max_com_error_m": 8.326672684688674e-17,
+        "max_inertia_error_kg_m2": 1.34351740236488e-10
+      },
+      {
+        "body": "left_front_knee_crank",
+        "cad_mass_kg": 0.02032781133291544,
+        "adopted_mass_kg": 0.013445157933807562,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.013445157933807562,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.20805997683356767,
+          0.06549530959754196,
+          0.20599718744350973
+        ],
+        "max_com_error_m": 5.551115123125783e-17,
+        "max_inertia_error_kg_m2": 1.5246593050577406e-20
+      },
+      {
+        "body": "left_front_pushrod",
+        "cad_mass_kg": 0.07427478076747747,
+        "adopted_mass_kg": 0.049126595163771686,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.049126595163771686,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.21546619759244878,
+          0.19345756723161028,
+          0.263673242308916
+        ],
+        "max_com_error_m": 5.551115123125783e-17,
+        "max_inertia_error_kg_m2": 1.1883905995770452e-12
+      },
+      {
+        "body": "left_front_aux_wheel",
+        "cad_mass_kg": 0.04414373433383943,
+        "adopted_mass_kg": 0.04257583728328448,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.04257583728328448,
+        "com_policy": "CAD component COM",
+        "com_world_m": [
+          -0.23296621979229976,
+          0.28562796016980546,
+          0.26569964980117605
+        ],
+        "max_com_error_m": 1.1102230246251565e-16,
+        "max_inertia_error_kg_m2": 6.093496632860613e-14
+      },
+      {
+        "body": "left_front_wheel",
+        "cad_mass_kg": 0.2179614695985036,
+        "adopted_mass_kg": 0.21021991464228532,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.21021991464228532,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.18221670343747606,
+          0.10329819908349315,
+          0.07997857672094465
+        ],
+        "max_com_error_m": 1.1102230246251565e-16,
+        "max_inertia_error_kg_m2": 2.2399611755030736e-17
+      },
+      {
+        "body": "left_rear_lower_leg",
+        "cad_mass_kg": 0.5549295174702258,
+        "adopted_mass_kg": 0.5093995728702954,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.5093995728702954,
+        "com_policy": "lower leg residual; combined COM preserved",
+        "com_world_m": [
+          -0.2077914319352424,
+          -0.5751755948528215,
+          0.9934585760851022
+        ],
+        "max_com_error_m": 2.220446049250313e-16,
+        "max_inertia_error_kg_m2": 3.1836821319432967e-12
+      },
+      {
+        "body": "left_rear_upper_leg",
+        "cad_mass_kg": 0.35896912716818313,
+        "adopted_mass_kg": 0.23742824690242073,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.23742824690242073,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.19027541778500104,
+          -0.6262595726963418,
+          0.7521152909142479
+        ],
+        "max_com_error_m": 2.7755575615628914e-17,
+        "max_inertia_error_kg_m2": 1.3756731366033892e-10
+      },
+      {
+        "body": "left_rear_knee_crank",
+        "cad_mass_kg": 0.02032781133291544,
+        "adopted_mass_kg": 0.013445157933807562,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.013445157933807562,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.20805997683356742,
+          -0.5604599239376807,
+          0.605092386097617
+        ],
+        "max_com_error_m": 2.7755575615628914e-17,
+        "max_inertia_error_kg_m2": 1.4399560103323106e-20
+      },
+      {
+        "body": "left_rear_pushrod",
+        "cad_mass_kg": 0.07427478076747747,
+        "adopted_mass_kg": 0.049126595163771686,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.049126595163771686,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.21546619759244817,
+          -0.6260325579159738,
+          0.6868409351378824
+        ],
+        "max_com_error_m": 1.1102230246251565e-16,
+        "max_inertia_error_kg_m2": 1.2051558752682046e-12
+      },
+      {
+        "body": "left_rear_aux_wheel",
+        "cad_mass_kg": 0.04414373433383943,
+        "adopted_mass_kg": 0.040521901803077374,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.040521901803077374,
+        "com_policy": "CAD component COM",
+        "com_world_m": [
+          -0.23296621979229964,
+          -0.6690095061290723,
+          0.8309963363075858
+        ],
+        "max_com_error_m": 1.1102230246251565e-16,
+        "max_inertia_error_kg_m2": 5.071128656971083e-14
+      },
+      {
+        "body": "left_rear_wheel",
+        "cad_mass_kg": 0.2179614695985036,
+        "adopted_mass_kg": 0.20007852532662726,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.20007852532662726,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.18221670343747584,
+          -0.5461381366118752,
+          1.0606485585017547
+        ],
+        "max_com_error_m": 2.220446049250313e-16,
+        "max_inertia_error_kg_m2": 1.8641408458944042e-17
+      },
+      {
+        "body": "left_hand_link",
+        "cad_mass_kg": 0.6212711373142824,
+        "adopted_mass_kg": 0.55,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.55,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.2691629343820762,
+          -0.26241797972366726,
+          1.118532788085976
+        ],
+        "max_com_error_m": 2.220446049250313e-16,
+        "max_inertia_error_kg_m2": 7.152179976399413e-13
+      },
+      {
+        "body": "left_arm_link",
+        "cad_mass_kg": 0.7606379490763807,
+        "adopted_mass_kg": 0.9000000000000001,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.9000000000000001,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.2634450096192368,
+          -0.41807711735906034,
+          1.1143226999387887
+        ],
+        "max_com_error_m": 2.220446049250313e-16,
+        "max_inertia_error_kg_m2": 3.020924267167638e-10
+      },
+      {
+        "body": "left_wrist_link",
+        "cad_mass_kg": 0.5697346000132376,
+        "adopted_mass_kg": 0.45,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.45,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          -0.2694353277144794,
+          -0.3373840417450038,
+          1.1147766495053508
+        ],
+        "max_com_error_m": 5.551115123125783e-17,
+        "max_inertia_error_kg_m2": 2.01245333424969e-12
+      },
+      {
+        "body": "right_front_wheel",
+        "cad_mass_kg": 0.2179614695985036,
+        "adopted_mass_kg": 0.2114935648070247,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.2114935648070247,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.18221670343747579,
+          0.10329819908349794,
+          0.07997857672094594
+        ],
+        "max_com_error_m": 9.71445146547012e-17,
+        "max_inertia_error_kg_m2": 2.1888026188765673e-18
+      },
+      {
+        "body": "right_rear_wheel",
+        "cad_mass_kg": 0.2179614695985036,
+        "adopted_mass_kg": 0.2012319161282749,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.2012319161282749,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.1822167034374754,
+          -0.5461381366118133,
+          1.0606485585017837
+        ],
+        "max_com_error_m": 2.220446049250313e-16,
+        "max_inertia_error_kg_m2": 1.3296207045295775e-17
+      },
+      {
+        "body": "hand_link",
+        "cad_mass_kg": 0.6212711373142824,
+        "adopted_mass_kg": 0.55,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.55,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.26936715228269487,
+          -0.2624097490171355,
+          1.1184238664715036
+        ],
+        "max_com_error_m": 5.551115123125783e-17,
+        "max_inertia_error_kg_m2": 2.4636904150077913e-13
+      },
+      {
+        "body": "arm_link",
+        "cad_mass_kg": 0.7606379490763807,
+        "adopted_mass_kg": 0.9000000000000001,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.9000000000000001,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.26344500961914763,
+          -0.4176741721999409,
+          1.1090656782423092
+        ],
+        "max_com_error_m": 2.220446049250313e-16,
+        "max_inertia_error_kg_m2": 1.557941774719962e-11
+      },
+      {
+        "body": "wrist_link",
+        "cad_mass_kg": 0.5697346000132376,
+        "adopted_mass_kg": 0.45,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.45,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.2690526012343258,
+          -0.3376293649613945,
+          1.1179778751955245
+        ],
+        "max_com_error_m": 2.220446049250313e-16,
+        "max_inertia_error_kg_m2": 2.260519312239636e-12
+      },
+      {
+        "body": "right_front_knee_crank",
+        "cad_mass_kg": 0.02032781133291544,
+        "adopted_mass_kg": 0.013445157933807562,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.013445157933807562,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.20805997683356772,
+          0.06549530959753921,
+          0.2059971874435017
+        ],
+        "max_com_error_m": 5.551115123125783e-17,
+        "max_inertia_error_kg_m2": 1.2705494208814505e-20
+      },
+      {
+        "body": "right_rear_knee_crank",
+        "cad_mass_kg": 0.02032781133291544,
+        "adopted_mass_kg": 0.013445157933807562,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.013445157933807562,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.2080599768335656,
+          -0.5604599239376685,
+          0.6050923860976397
+        ],
+        "max_com_error_m": 0.0,
+        "max_inertia_error_kg_m2": 1.649067269185716e-20
+      },
+      {
+        "body": "right_front_pushrod",
+        "cad_mass_kg": 0.0742747807674775,
+        "adopted_mass_kg": 0.04912659516377171,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.04912659516377171,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.21546619759244842,
+          0.19345756723161361,
+          0.2636732423089039
+        ],
+        "max_com_error_m": 2.7755575615628914e-17,
+        "max_inertia_error_kg_m2": 1.1883905182618823e-12
+      },
+      {
+        "body": "right_rear_pushrod",
+        "cad_mass_kg": 0.0742747807674775,
+        "adopted_mass_kg": 0.04912659516377171,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.04912659516377171,
+        "com_policy": "original link COM restored",
+        "com_world_m": [
+          0.2154661975924465,
+          -0.6260325579159797,
+          0.6868409351378795
+        ],
+        "max_com_error_m": 0.0,
+        "max_inertia_error_kg_m2": 1.205156092108639e-12
+      },
+      {
+        "body": "right_front_aux_wheel",
+        "cad_mass_kg": 0.03946077772127213,
+        "adopted_mass_kg": 0.03828979757616187,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.03828979757616187,
+        "com_policy": "CAD component COM",
+        "com_world_m": [
+          0.23301449313642816,
+          0.2857756702897858,
+          0.26529716980663276
+        ],
+        "max_com_error_m": 5.551115123125783e-17,
+        "max_inertia_error_kg_m2": 2.6514301347470466e-14
+      },
+      {
+        "body": "right_rear_aux_wheel",
+        "cad_mass_kg": 0.03946077772127213,
+        "adopted_mass_kg": 0.03643198005312976,
+        "leg_motor_mass_kg": 0.0,
+        "other_part_mass_kg": 0.03643198005312976,
+        "com_policy": "CAD component COM",
+        "com_world_m": [
+          0.2330144931364285,
+          -0.6688486767918518,
+          0.8313384371162158
+        ],
+        "max_com_error_m": 2.220446049250313e-16,
+        "max_inertia_error_kg_m2": 2.5702369445550384e-14
+      }
+    ]
+  },
+  "geometry": {
+    "instances": 1353,
+    "visible": 1313,
+    "hidden": 40,
+    "max_compiled_bbox_error_m": 6.34263284154668e-05,
+    "collision_geoms_with_unchanged_placement_and_contact_settings": 1370,
+    "bbox_check_is_not_a_full_surface_error_bound": true
+  },
+  "joints": {
+    "hinges": 36,
+    "free_joints": 1,
+    "nq": 43,
+    "nv": 42,
+    "actuators": 24,
+    "equalities": 10,
+    "original_joint_and_actuator_order_preserved": true,
+    "new_passive_aux_wheel_hinges": 4,
+    "four_bar_poses": 36,
+    "four_bar_max_error_m": 2.5596314628739137e-14,
+    "details": [
+      {
+        "joint": "body_rear_fold",
+        "parent": "base_link",
+        "child": "body_middle",
+        "native_axis_line_error_m": 6.6511533173275335e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "body_front_fold",
+        "parent": "body_middle",
+        "child": "body_front",
+        "native_axis_line_error_m": 7.965875134518738e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "right_front_hip_swing",
+        "parent": "body_front",
+        "child": "right_front_hip",
+        "native_axis_line_error_m": 4.608038991790454e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "right_front_thigh_pitch",
+        "parent": "right_front_hip",
+        "child": "right_front_upper_leg",
+        "native_axis_line_error_m": 9.778949968730715e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "right_front_knee_motor",
+        "parent": "right_front_upper_leg",
+        "child": "right_front_knee_crank",
+        "native_axis_line_error_m": 9.778949968730715e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "right_front_auto_pushrod_linkage",
+        "parent": "right_front_knee_crank",
+        "child": "right_front_pushrod",
+        "native_axis_line_error_m": 2.3986463553524247e-14,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "right_front_auto_knee_linkage",
+        "parent": "right_front_upper_leg",
+        "child": "right_front_lower_leg",
+        "native_axis_line_error_m": 6.938893903907228e-17,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "right_front_wheel_spin",
+        "parent": "right_front_lower_leg",
+        "child": "right_front_wheel",
+        "native_axis_line_error_m": 1.4908129177810575e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_front_hip_swing",
+        "parent": "body_front",
+        "child": "left_front_hip",
+        "native_axis_line_error_m": 3.0341224097092e-19,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_front_thigh_pitch",
+        "parent": "left_front_hip",
+        "child": "left_front_upper_leg",
+        "native_axis_line_error_m": 1.611211164487258e-14,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_front_knee_motor",
+        "parent": "left_front_upper_leg",
+        "child": "left_front_knee_crank",
+        "native_axis_line_error_m": 1.611211164487258e-14,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_front_auto_pushrod_linkage",
+        "parent": "left_front_knee_crank",
+        "child": "left_front_pushrod",
+        "native_axis_line_error_m": 2.2110316965561592e-14,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_front_auto_knee_linkage",
+        "parent": "left_front_upper_leg",
+        "child": "left_front_lower_leg",
+        "native_axis_line_error_m": 5.551115123125783e-16,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_front_wheel_spin",
+        "parent": "left_front_lower_leg",
+        "child": "left_front_wheel",
+        "native_axis_line_error_m": 1.7471688418277637e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "right_rear_hip_swing",
+        "parent": "base_link",
+        "child": "right_rear_hip",
+        "native_axis_line_error_m": 7.266162951286118e-15,
+        "native_axis_direction_error": -2.220446049250313e-16,
+        "limited": false
+      },
+      {
+        "joint": "right_rear_thigh_pitch",
+        "parent": "right_rear_hip",
+        "child": "right_rear_upper_leg",
+        "native_axis_line_error_m": 3.575193960459936e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "right_rear_knee_motor",
+        "parent": "right_rear_upper_leg",
+        "child": "right_rear_knee_crank",
+        "native_axis_line_error_m": 3.575193960459936e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "right_rear_auto_pushrod_linkage",
+        "parent": "right_rear_knee_crank",
+        "child": "right_rear_pushrod",
+        "native_axis_line_error_m": 1.0377616344913856e-14,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "right_rear_auto_knee_linkage",
+        "parent": "right_rear_upper_leg",
+        "child": "right_rear_lower_leg",
+        "native_axis_line_error_m": 4.068993891171594e-14,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "right_rear_wheel_spin",
+        "parent": "right_rear_lower_leg",
+        "child": "right_rear_wheel",
+        "native_axis_line_error_m": 1.4895204919483639e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_rear_hip_swing",
+        "parent": "base_link",
+        "child": "left_rear_hip",
+        "native_axis_line_error_m": 5.381028751170165e-15,
+        "native_axis_direction_error": -2.220446049250313e-16,
+        "limited": false
+      },
+      {
+        "joint": "left_rear_thigh_pitch",
+        "parent": "left_rear_hip",
+        "child": "left_rear_upper_leg",
+        "native_axis_line_error_m": 1.51544426170172e-14,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_rear_knee_motor",
+        "parent": "left_rear_upper_leg",
+        "child": "left_rear_knee_crank",
+        "native_axis_line_error_m": 1.51544426170172e-14,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_rear_auto_pushrod_linkage",
+        "parent": "left_rear_knee_crank",
+        "child": "left_rear_pushrod",
+        "native_axis_line_error_m": 1.626391472806964e-14,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_rear_auto_knee_linkage",
+        "parent": "left_rear_upper_leg",
+        "child": "left_rear_lower_leg",
+        "native_axis_line_error_m": 7.108895957933346e-16,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_rear_wheel_spin",
+        "parent": "left_rear_lower_leg",
+        "child": "left_rear_wheel",
+        "native_axis_line_error_m": 9.550499576785472e-16,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "arm_deploy",
+        "parent": "right_rear_lower_leg",
+        "child": "arm_link",
+        "native_axis_line_error_m": 1.2092091793042487e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "arm_pitch",
+        "parent": "arm_link",
+        "child": "wrist_link",
+        "native_axis_line_error_m": 4.3906574424744475e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "hand_roll",
+        "parent": "wrist_link",
+        "child": "hand_link",
+        "native_axis_line_error_m": 3.42633338995674e-14,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_arm_deploy",
+        "parent": "left_rear_lower_leg",
+        "child": "left_arm_link",
+        "native_axis_line_error_m": 2.312733375991409e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_arm_pitch",
+        "parent": "left_arm_link",
+        "child": "left_wrist_link",
+        "native_axis_line_error_m": 4.334845963089739e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_hand_roll",
+        "parent": "left_wrist_link",
+        "child": "left_hand_link",
+        "native_axis_line_error_m": 4.077558770340977e-15,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_front_aux_wheel_spin",
+        "parent": "left_front_lower_leg",
+        "child": "left_front_aux_wheel",
+        "native_axis_line_error_m": 3.522674485873744e-18,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "left_rear_aux_wheel_spin",
+        "parent": "left_rear_lower_leg",
+        "child": "left_rear_aux_wheel",
+        "native_axis_line_error_m": 1.6349421048967484e-17,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "right_front_aux_wheel_spin",
+        "parent": "right_front_lower_leg",
+        "child": "right_front_aux_wheel",
+        "native_axis_line_error_m": 4.621375714374627e-18,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      },
+      {
+        "joint": "right_rear_aux_wheel_spin",
+        "parent": "right_rear_lower_leg",
+        "child": "right_rear_aux_wheel",
+        "native_axis_line_error_m": 1.281058897372337e-17,
+        "native_axis_direction_error": 0.0,
+        "limited": false
+      }
+    ]
+  },
+  "dynamics": {
+    "steps": 1000,
+    "initial_ground_contacts": 4,
+    "warnings": {}
+  },
+  "limitations": [
+    "Masses use user-supplied chassis/motor corrections and retained non-motor calibration; no new physical weighing.",
+    "CAD verification uses saved native exports whose source CAD hashes are unchanged; SolidWorks was not rerun.",
+    "CAD axis lines are checked; motor encoder zero and physical positive direction require hardware calibration.",
+    "No measured joint stops, damping, friction, rotor inertia, detailed self-collision, or finger/belt dynamics.",
+    "Each 2kg hip assembly contains three motors and their adapters; all corresponding visual/collision geoms now follow the hip.",
+    "Auxiliary wheel inertials are split from the original lower-leg inertials; their combined CAD-zero mass, COM and inertia are conserved.",
+    "Raw XML torque caps do not enforce rated speeds; viewer PD implements target speed limits.",
+    "The dynamics check establishes numerical validity, not balance-control or hardware fidelity."
+  ],
+  "passed": true
+}

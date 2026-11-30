@@ -1,0 +1,212 @@
+{
+  "model": "p2_complete_reconfigurable.xml",
+  "xml_sha256": "486e78cc035396d36e7e5227b9edfd426d8070b988cd073fd65ab67f5616c89e",
+  "geometry": {
+    "original_unique_triangles": 5824400,
+    "optimized_unique_visual_triangles": 2316902,
+    "indexed_visual_vertices": 2044982,
+    "collision_triangles": 91415,
+    "visible_instance_triangles_before": 14623003,
+    "visible_instance_triangles_after": 5652935,
+    "visible_instances": 1313,
+    "hidden_instances": 40,
+    "unique_visual_assets": 255,
+    "collision_assets": 264,
+    "maximum_sampled_surface_error_m": 7.95254240179978e-05,
+    "connected_components_before": 3204,
+    "connected_components_after": 3204,
+    "referenced_mesh_bytes": 81574846,
+    "visual_chunk_face_limit": 80000,
+    "original_mesh_bytes": 291242176,
+    "visible_triangle_reduction_percent": 61.34217438100779,
+    "mesh_size_reduction_percent": 71.990716756628,
+    "compiled_vertex_reduction_percent": 77.5985590272172,
+    "compiled_collision_support_error_m": null
+  },
+  "render_benchmark": {
+    "before": {
+      "compile_seconds": 2.456182699999772,
+      "frame_mean_ms": 11.273595555394422,
+      "frame_median_ms": 10.858000001462642,
+      "frame_p95_ms": 13.381900000240421,
+      "nmeshvert": 9353126,
+      "nmeshface": 5824400,
+      "ngeom": 2795,
+      "gpu": {
+        "vendor": "NVIDIA Corporation",
+        "renderer": "NVIDIA GeForce RTX 5080 Laptop GPU/PCIe/SSE2",
+        "version": "4.6.0 NVIDIA 595.79"
+      }
+    },
+    "after": {
+      "compile_seconds": 1.3834319000015967,
+      "frame_mean_ms": 6.633416666106011,
+      "frame_median_ms": 6.500200004666112,
+      "frame_p95_ms": 7.260664999921573,
+      "nmeshvert": 2095235,
+      "nmeshface": 2408317,
+      "ngeom": 2762,
+      "gpu": {
+        "vendor": "NVIDIA Corporation",
+        "renderer": "NVIDIA GeForce RTX 5080 Laptop GPU/PCIe/SSE2",
+        "version": "4.6.0 NVIDIA 595.79"
+      }
+    },
+    "resolution": [
+      1200,
+      900
+    ],
+    "physics_steps_during_frame_timing": 0,
+    "cameras": {
+      "oblique": {
+        "lookat": [
+          -1.214306433183765e-13,
+          -0.19073186514722984,
+          0.6072259394087545
+        ],
+        "distance": 2.522337079852446,
+        "azimuth": 55,
+        "elevation": -22
+      },
+      "rear": {
+        "lookat": [
+          -1.214306433183765e-13,
+          -0.19073186514722984,
+          0.6072259394087545
+        ],
+        "distance": 2.522337079852446,
+        "azimuth": 235,
+        "elevation": -18
+      },
+      "side": {
+        "lookat": [
+          -1.214306433183765e-13,
+          -0.19073186514722984,
+          0.6072259394087545
+        ],
+        "distance": 2.522337079852446,
+        "azimuth": 0,
+        "elevation": -5
+      },
+      "hand": {
+        "lookat": [
+          0.26925270423594755,
+          -0.3259210723235305,
+          1.1253618358513395
+        ],
+        "distance": 0.6433572255555426,
+        "azimuth": 55,
+        "elevation": -20
+      },
+      "leg": {
+        "lookat": [
+          0.15623793791630536,
+          0.17858395063788804,
+          0.16086384002799992
+        ],
+        "distance": 0.7735802139213823,
+        "azimuth": 50,
+        "elevation": -18
+      }
+    },
+    "render_speedup": 1.6704101402523492
+  },
+  "display_chunk_trials": {
+    "trials": [
+      {
+        "max_faces": 15000,
+        "median_ms": 6.9627999982913025,
+        "mean_ms": 7.041263334394898,
+        "geoms": 3062,
+        "mesh_vertices": 2135574
+      },
+      {
+        "max_faces": 40000,
+        "median_ms": 6.54950000171084,
+        "mean_ms": 6.6357216659525875,
+        "geoms": 2832,
+        "mesh_vertices": 2108268
+      },
+      {
+        "max_faces": 80000,
+        "median_ms": 6.193649991473649,
+        "mean_ms": 6.2443699993309565,
+        "geoms": 2762,
+        "mesh_vertices": 2095235
+      },
+      {
+        "max_faces": 120000,
+        "median_ms": 6.258049994357862,
+        "mean_ms": 6.419839999822822,
+        "geoms": 2754,
+        "mesh_vertices": 2095295
+      }
+    ],
+    "selected": {
+      "max_faces": 80000,
+      "median_ms": 6.193649991473649,
+      "mean_ms": 6.2443699993309565,
+      "geoms": 2762,
+      "mesh_vertices": 2095235
+    }
+  },
+  "collision": {
+    "ground_masks_before": [
+      2,
+      1
+    ],
+    "ground_masks_after": [
+      1,
+      2
+    ],
+    "robot_masks": [
+      2,
+      1
+    ],
+    "ground_only_contact": true,
+    "original_collision_geom_count": 1370,
+    "collision_geoms_preserved": true,
+    "hull_policy": "Each original collision chunk retains its convex hull. Visual decimation does not determine collision geometry.",
+    "maximum_sampled_hull_support_error_m": 3.469446951953614e-18,
+    "hull_fallback_count": 0,
+    "ground_initial_contacts": 4
+  },
+  "unchanged_compiled_physical_arrays": [
+    "body_mass",
+    "body_inertia",
+    "body_ipos",
+    "body_iquat",
+    "body_pos",
+    "body_quat",
+    "body_parentid",
+    "jnt_type",
+    "jnt_pos",
+    "jnt_axis",
+    "jnt_range",
+    "jnt_limited",
+    "jnt_bodyid",
+    "jnt_qposadr",
+    "jnt_dofadr",
+    "dof_damping",
+    "dof_frictionloss",
+    "dof_armature",
+    "qpos0",
+    "eq_type",
+    "eq_obj1id",
+    "eq_obj2id",
+    "eq_data",
+    "eq_active0",
+    "actuator_trnid",
+    "actuator_gear",
+    "actuator_ctrlrange",
+    "actuator_forcerange",
+    "actuator_user"
+  ],
+  "source_files_checked": 143,
+  "source_files_changed": [],
+  "p1_xml_unchanged": true,
+  "original_backup": "output/mesh_optimization_20261109/baseline",
+  "detailed_geometry_audits": "output/mesh_optimization_20261109/mesh_audits_v2",
+  "surface_error_method": "Bidirectional sampled vertices and surface points, maximum 80 micrometres; not an exact Hausdorff bound.",
+  "scope": "Preserves every unsuppressed CAD instance and every connected visual component; mesh reduction, storage and display-list optimization only. No mass, joint or motor retuning."
+}
