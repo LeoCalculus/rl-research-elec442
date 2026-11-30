@@ -1,2 +1,2 @@
-# rl-research-elec442
-RL for single policy vs state machine control with multiple experts
+# RL research: Comparison of single policy vs muliple policy controlled by state machine
+
