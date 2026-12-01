@@ -1,0 +1,31 @@
+[project]
+name = "p2-rl"
+version = "0.1.0"
+description = "A place used to train p2_rl reconfigurable robot"
+readme = "README.md"
+requires-python = ">=3.10,<3.15"
+dependencies = [
+    "mjlab==1.6.0",
+    # mjlab's web viewer; later versions pull in mujoco-core 4, which installs over
+    # mujoco 3.11's package and segfaults (fresh Vast.ai install, 2026-11-23).
+    "mjviser==0.0.14",
+]
+
+[build-system]
+requires = ["uv_build>=0.8.18,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.14.14",
+]
+
+[tool.ruff]
+indent-width = 2
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+
+[project.entry-points."mjlab.tasks"]
+p2_rl = "p2_rl"

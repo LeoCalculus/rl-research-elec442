@@ -1,0 +1,1 @@
+This folder store the constants in p2 such as rotating p2 since the xml model might not be desired one.
