@@ -1,7 +1,14 @@
-"""RL configuration for Expert 1 (P2-lay-stand)."""
+"""Pure RL from prone to standing, this expert need a bit exploring"""
 
 from mjlab.rl import RslRlOnPolicyRunnerCfg
+from p2_rl.p2.rl_cfg import make_p2_ppo_cfg
 
 
 def p2_prone_stand_ppo_cfg() -> RslRlOnPolicyRunnerCfg:
-  return None  # type: ignore[return-value]
+  # Residual tracking around the approved kneel trajectory: keep exploration tight.
+  return make_p2_ppo_cfg(
+    experiment_name="expert1_prone_stand",
+    init_std=1.0,
+    entropy_coef=0.005,
+    max_iterations=3000,
+  )
