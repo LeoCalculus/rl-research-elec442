@@ -261,13 +261,13 @@ def p2_prone_stand_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     "height_tracking": RewardTermCfg(
       func=mdp.height_tracking,
       weight=3.0, # primary goal: track h_ref within ~3 cm while all 4 wheels touch ground
-      params={"command_name": "height", "std": 0.03, "sensor_name": tyres.name},
+      params={"command_name": "height", "std": 0.08, "sensor_name": tyres.name},
     ),
     "foot_x_tracking": RewardTermCfg(
       func=mdp.foot_x_tracking,
-      weight=1.0, # keep wheels at nominal x (+0.309 / -0.250 m) to prevent leg splits
+      weight=1.5, # keep wheels at nominal x (+0.309 / -0.250 m) to prevent leg splits
       params={
-        "std": 0.04,
+        "std": 0.05,
         "front_x": NOMINAL_FRONT_FOOT_X,
         "rear_x": NOMINAL_REAR_FOOT_X,
         "front_cfg": front_feet,
@@ -282,8 +282,14 @@ def p2_prone_stand_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     "alive": RewardTermCfg(func=envs_mdp.is_alive, weight=0.5), # stay upright without falling
     "upright": RewardTermCfg(
       func=velocity_mdp.upright,
-      weight=1.0, # keep base_link level (zero roll and pitch)
-      params={"std": math.sqrt(0.2), "asset_cfg": base},
+      weight=2.0, # keep base_link level (zero roll and pitch)
+      params={"std": 0.1, "asset_cfg": base},
+    ),
+    
+    # penalize non flat orientation
+    "flat_orientation": RewardTermCfg(
+      func=envs_mdp.flat_orientation_l2,
+      weight=-5.0, 
     ),
 
     # --- Balance & stillness (negative: stop drifting, rolling, and hopping) ---
@@ -304,7 +310,7 @@ def p2_prone_stand_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     ),
     "symmetry": RewardTermCfg(
       func=mdp.mirror_asymmetry,
-      weight=-0.5, # enforce left-right leg symmetry (preserve_order keeps pairs aligned)
+      weight=-3.0, # enforce left-right leg symmetry (preserve_order keeps pairs aligned)
       params={
         "right_cfg": SceneEntityCfg(
           "robot", joint_names=RIGHT_LEG_JOINTS, preserve_order=True
