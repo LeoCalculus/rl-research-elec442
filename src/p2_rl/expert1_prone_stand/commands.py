@@ -1,1 +1,1 @@
-"""commands on how high the robot should be"""
+"""Commands for target base height."""
