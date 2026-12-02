@@ -369,11 +369,16 @@ def p2_prone_stand_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
   terminations = {
     "time_out": TerminationTermCfg(func=envs_mdp.time_out, time_out=True),
-    "fell_over": TerminationTermCfg(
+  }
+  # fell_over only ends the episode in play. In training it was an escape: an exploring
+  # policy earns a negative reward rate (-72/s at init_std=1.0) while the one-time
+  # terminated penalty is only -10 * dt = -0.2, so PPO learned to tip over within 0.4 s.
+  # Without it a fall just forfeits the positive terms for the rest of the 10 s episode.
+  if play:
+    terminations["fell_over"] = TerminationTermCfg(
       func=envs_mdp.bad_orientation,
       params={"limit_angle": math.radians(60.0)},
-    ),
-  }
+    )
 
   ##
   # Pack everything into ManagerBasedRlEnvCfg and attach shared noise/DR last

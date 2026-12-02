@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vast remote</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0f2129; --panel: #16303a; --raise: #1d3c47; --line: #2b4d59;
+  --ink: #e9f0ea; --ink2: #a3bab8; --ink3: #7f9a9a;
+  --you: #ecc04f; --ai: #b9a3ff; --series: #2fadc6;
+  --good: #62d394; --warn: #ff8f45; --bad: #ff6a5c;
+  --display: "Bahnschrift", "DIN Alternate", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--ink); font: 14px/1.45 var(--body); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+.num { font-family: var(--display); font-variant-numeric: tabular-nums; }
+
+.btn { background: var(--raise); border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--ink3); }
+.btn[disabled] { opacity: .5; cursor: default; }
+.btn-main { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+.btn-main:hover { background: #fff; border-color: #fff; }
+.btn-quiet { background: none; border-color: transparent; color: var(--ink2); padding: 4px 8px; }
+.btn-quiet:hover { color: var(--ink); border-color: var(--line); }
+.field { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px; min-width: 0; }
+.field::placeholder { color: var(--ink3); }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+.muted { color: var(--ink2); }
+
+/* connection bar */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.bar h1 { font: 600 19px/1 var(--display); letter-spacing: .01em; }
+.conn-form { display: flex; gap: 8px; flex: 1 1 420px; min-width: 260px; }
+.conn-form .field { flex: 1; }
+.conn-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--ink2); font-size: 13px; }
+.conn-status strong { color: var(--ink); font-weight: 600; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; background: var(--ink3); }
+.dot.good { background: var(--good); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+.dot.busy { background: var(--warn); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+.conn-status a { color: var(--ink); }
+
+/* run strip: the iteration track is the centrepiece */
+.run { padding: 22px 20px 16px; border-bottom: 1px solid var(--line); }
+.run-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 36px; }
+.iter { font: 600 clamp(56px, 8vw, 96px)/.86 var(--display); font-variation-settings: "wdth" 80; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.iter small { font-size: .34em; font-weight: 400; color: var(--ink2); margin-left: .35em; letter-spacing: 0; }
+.run-facts { display: flex; flex-wrap: wrap; gap: 6px 28px; padding-bottom: 6px; }
+.fact { display: flex; flex-direction: column; }
+.fact span { color: var(--ink2); font-size: 12.5px; }
+.fact b { font: 600 19px/1.2 var(--display); font-variant-numeric: tabular-nums; }
+.run-actions { margin-left: auto; display: flex; gap: 8px; padding-bottom: 6px; }
+.pill { margin-bottom: 14px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px 3px 10px; font-weight: 600; font-size: 13px; }
+.pill.good { color: var(--good); border-color: var(--good); } .pill.warn { color: var(--warn); border-color: var(--warn); }
+.pill.bad { color: var(--bad); border-color: var(--bad); }
+.run-empty { color: var(--ink2); font-size: 16px; max-width: 60ch; padding: 6px 0 2px; }
+
+.track-wrap { position: relative; margin: 44px 0 26px; }
+.track { position: relative; height: 12px; background: var(--raise); border: 1px solid var(--line); border-radius: 2px; cursor: crosshair; }
+.track-fill { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 1px; transition: width .6s ease; }
+.tick { position: absolute; top: 100%; width: 1px; height: 6px; background: var(--line); }
+.tick span { position: absolute; top: 8px; left: 0; transform: translateX(-50%); color: var(--ink3); font: 12px var(--display); font-variant-numeric: tabular-nums; }
+.flag { position: absolute; bottom: 100%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; background: none; border: 0; padding: 0; cursor: pointer; color: var(--bg); }
+.flag i { display: block; width: 2px; height: 14px; background: var(--c); }
+.flag b { background: var(--c); border-radius: 3px; padding: 1px 7px; font: 600 12.5px/1.5 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.flag.you { --c: var(--you); } .flag.ai { --c: var(--ai); }
+.flag.fired b { background: none; color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
+.flag.fired i { opacity: .6; }
+.flag.ghost { --c: var(--ink2); pointer-events: none; }
+.flag:hover b::after { content: " \00d7"; }
+.flag.ghost b::after { content: ""; }
+.run-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; color: var(--ink2); font-size: 13px; }
+.run-foot form { display: flex; align-items: center; gap: 8px; }
+.run-foot .field { width: 150px; }
+.watching { margin-left: auto; overflow-wrap: anywhere; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+/* panels */
+.grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); }
+.panel { background: var(--bg); padding: 16px 20px 20px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; }
+.panel-head h2 { font: 600 16px/1.2 var(--display); margin-right: auto; }
+@media (max-width: 1050px) { .grid { grid-template-columns: minmax(0, 1fr); } .run-actions { margin-left: 0; } }
+
+/* charts */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.seg button { background: none; border: 0; padding: 4px 10px; cursor: pointer; color: var(--ink2); }
+.seg button[aria-pressed="true"] { background: var(--raise); color: var(--ink); }
+.charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.chart { background: var(--panel); border-radius: 4px; padding: 10px 12px 6px; min-width: 0; }
+.chart-head { display: flex; align-items: baseline; gap: 8px; }
+.chart-head h3 { font: 400 13px/1.3 var(--body); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: auto; }
+.chart-head b { font: 600 17px/1 var(--display); font-variant-numeric: tabular-nums; }
+.chart-head button { visibility: hidden; }
+.chart:hover .chart-head button, .chart-head button:focus-visible { visibility: visible; }
+.chart svg { display: block; width: 100%; height: 120px; margin-top: 4px; touch-action: none; }
+.chart svg text { fill: var(--ink3); font: 11px var(--display); font-variant-numeric: tabular-nums; }
+.grid-line { stroke: var(--line); stroke-width: 1; }
+.series { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.cross { stroke: var(--ink2); stroke-width: 1; }
+.marker { fill: var(--series); stroke: var(--panel); stroke-width: 2; }
+.hover-it { color: var(--ink2); font-size: 13px; min-width: 11ch; text-align: right; }
+details.metrics { margin-top: 14px; }
+details.metrics summary { cursor: pointer; color: var(--ink2); }
+.metric-list { max-height: 280px; overflow: auto; margin-top: 8px; border: 1px solid var(--line); border-radius: 4px; }
+.metric-list label { display: flex; align-items: center; gap: 10px; padding: 4px 10px; cursor: pointer; }
+.metric-list label:nth-child(even) { background: var(--panel); }
+.metric-list span { margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty { color: var(--ink2); padding: 18px 0; max-width: 56ch; }
+
+/* shared console */
+.console { display: flex; flex-direction: column; }
+.legend { display: flex; gap: 14px; color: var(--ink2); font-size: 13px; }
+.log { flex: 1; min-height: 340px; max-height: 62vh; overflow: auto; background: #0b1a20; border: 1px solid var(--line); border-radius: 4px 4px 0 0; padding: 6px 0; }
+.entry { border-left: 3px solid var(--c); margin: 6px 0; padding: 2px 12px 4px 11px; --c: var(--you); }
+.entry.ai { --c: var(--ai); }
+.entry header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 12.5px; color: var(--ink3); }
+.entry .who { color: var(--c); font-weight: 600; }
+.entry .exit.bad { color: var(--bad); }
+.entry pre { margin: 2px 0 0; font: 12.5px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.entry .cmdline { color: var(--ink); }
+.entry .cmdline::before { content: "$ "; color: var(--c); }
+.entry .out { color: var(--ink2); max-height: 340px; overflow: auto; }
+.entry.note p { font-size: 14px; color: var(--ink); white-space: pre-wrap; }
+.entry .running { color: var(--warn); }
+.cmd-form { display: flex; align-items: center; gap: 8px; background: #0b1a20; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 4px 4px; padding: 6px 8px 6px 12px; }
+.cmd-form .prompt { color: var(--you); font: 12.5px var(--mono); white-space: nowrap; }
+.cmd-form input { flex: 1; background: none; border: 0; outline: 0; font: 13px var(--mono); min-width: 0; padding: 6px 0; }
+.hint { color: var(--ink3); font-size: 12.5px; margin-top: 8px; }
+
+/* alerts */
+.rule { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.rule .what { font-weight: 600; }
+.rule .meta { color: var(--ink2); font-size: 13px; margin-right: auto; }
+.add-metric { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.add-metric select.field { max-width: 240px; }
+.add-metric input.field { width: 100px; }
+.history { margin-top: 16px; max-height: 260px; overflow: auto; }
+.history h3, .sub { font: 600 13.5px var(--display); color: var(--ink2); margin: 0 0 6px; }
+.ev { display: grid; grid-template-columns: 62px 18px 1fr; gap: 6px; padding: 4px 0; font-size: 13px; }
+.ev time { color: var(--ink3); font-variant-numeric: tabular-nums; }
+.ev .ico.good { color: var(--good); } .ev .ico.warn { color: var(--warn); } .ev .ico.bad { color: var(--bad); }
+.ev .ico.alert { color: var(--you); } .ev .ico.alert.ai { color: var(--ai); }
+.ev span { color: var(--ink2); overflow-wrap: anywhere; }
+.banner { display: flex; align-items: center; gap: 12px; background: var(--panel); border-radius: 4px; padding: 8px 12px; margin-bottom: 12px; color: var(--ink2); }
+.banner span { margin-right: auto; }
+
+/* files */
+.path-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.path-row .field { flex: 1; }
+.file-list { border: 1px solid var(--line); border-radius: 4px; max-height: 330px; overflow: auto; }
+.file-list.drag { border-color: var(--ink); }
+.file { display: grid; grid-template-columns: minmax(0, 1fr) 84px 96px 92px; align-items: center; gap: 8px; padding: 3px 10px; }
+.file:nth-child(even) { background: var(--panel); }
+.file .name { background: none; border: 0; padding: 2px 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file .name.dir { cursor: pointer; font-weight: 600; }
+.file .name.dir:hover { text-decoration: underline; }
+.file .sz, .file .tm { color: var(--ink2); font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.files-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.files-foot label { display: flex; align-items: center; gap: 8px; color: var(--ink2); flex: 1 1 280px; }
+.files-foot .field { flex: 1; }
+
+/* dialogs and toasts */
+dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 20px; width: min(640px, 92vw); }
+dialog::backdrop { background: rgba(5, 14, 18, .7); }
+dialog h2 { font: 600 18px var(--display); margin-bottom: 4px; }
+dialog p { color: var(--ink2); margin-bottom: 12px; }
+dialog label { display: block; color: var(--ink2); font-size: 13px; margin: 10px 0 4px; }
+dialog .field { width: 100%; }
+dialog textarea.field { min-height: 96px; resize: vertical; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.cands { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.cands button { text-align: left; overflow-wrap: anywhere; white-space: normal; }
+.sync-list { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; margin-top: 10px; }
+.sync-list label { display: flex; gap: 10px; align-items: center; margin: 0; padding: 4px 10px; color: var(--ink); }
+.sync-list em { font-style: normal; color: var(--ink2); margin-left: auto; }
+.toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 50; width: min(380px, calc(100vw - 32px)); }
+.toast { background: var(--raise); border: 1px solid var(--line); border-left: 4px solid var(--c, var(--ink3)); border-radius: 4px; padding: 10px 12px; cursor: pointer; }
+.toast b { display: block; } .toast span { color: var(--ink2); font-size: 13px; overflow-wrap: anywhere; }
+.toast.good { --c: var(--good); } .toast.warn { --c: var(--warn); } .toast.bad { --c: var(--bad); } .toast.alert { --c: var(--you); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <h1>Vast remote</h1>
+  <form class="conn-form" id="connForm">
+    <input class="field mono" id="ssh" aria-label="ssh command" autocomplete="off" spellcheck="false"
+           placeholder="Paste the ssh command from Vast, e.g. ssh -p 12345 root@1.2.3.4 -L 8080:localhost:8080">
+    <button class="btn btn-main" id="connBtn">Connect</button>
+  </form>
+  <div class="conn-status" id="connStatus"></div>
+</header>
+
+<section class="run" aria-label="Training run">
+  <div id="runBody"></div>
+</section>
+
+<main class="grid">
+  <section class="panel" aria-labelledby="hCharts">
+    <div class="panel-head">
+      <h2 id="hCharts">Training metrics</h2>
+      <span class="hover-it num" id="hoverIt"></span>
+      <div class="seg" id="range" role="group" aria-label="Iterations shown">
+        <button type="button" data-n="0" aria-pressed="true">All</button>
+        <button type="button" data-n="500" aria-pressed="false">Last 500</button>
+        <button type="button" data-n="100" aria-pressed="false">Last 100</button>
+      </div>
+    </div>
+    <div class="charts" id="charts"></div>
+    <details class="metrics">
+      <summary>All metrics and latest values</summary>
+      <input class="field" id="metricFilter" placeholder="Filter metrics" style="margin-top:8px;width:100%">
+      <div class="metric-list" id="metricList"></div>
+    </details>
+  </section>
+
+  <section class="panel console" aria-labelledby="hConsole">
+    <div class="panel-head">
+      <h2 id="hConsole">Shared console</h2>
+      <div class="legend"><span><i class="swatch" style="background:var(--you)"></i>You</span><span><i class="swatch" style="background:var(--ai)"></i>AI agent</span></div>
+    </div>
+    <div class="log" id="log" aria-live="off"></div>
+    <form class="cmd-form" id="cmdForm">
+      <span class="prompt" id="prompt">~</span>
+      <input id="cmd" aria-label="Command" autocomplete="off" spellcheck="false" placeholder="Run a command on the remote. Start with # to leave a note.">
+      <button class="btn" id="cmdBtn">Run</button>
+    </form>
+    <p class="hint">Each command is a fresh ssh call that keeps the working folder. Full-screen programs such as vim or top need a real terminal.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="hAlerts">
+    <div class="panel-head"><h2 id="hAlerts">Alerts</h2></div>
+    <div class="banner" id="notifBanner" hidden><span>Desktop notifications are off, so alerts only show inside this tab.</span><button class="btn" id="notifBtn">Turn on notifications</button></div>
+    <div id="rules"></div>
+    <form class="add-metric" id="metricRule">
+      <select class="field" id="mrKey" aria-label="Metric"></select>
+      <select class="field" id="mrOp" aria-label="Condition"><option value="<">goes below</option><option value=">">goes above</option></select>
+      <input class="field num" id="mrVal" aria-label="Value" placeholder="value" inputmode="decimal">
+      <button class="btn">Add metric alert</button>
+    </form>
+    <div class="history"><h3>History</h3><div id="events"></div></div>
+  </section>
+
+  <section class="panel" aria-labelledby="hFiles">
+    <div class="panel-head">
+      <h2 id="hFiles">Remote files</h2>
+      <button class="btn" id="syncBtn">Upload project changes</button>
+    </div>
+    <form class="path-row" id="pathForm">
+      <button type="button" class="btn" id="upDir" aria-label="Parent folder">Up</button>
+      <input class="field mono" id="path" aria-label="Remote folder" spellcheck="false">
+      <button class="btn">Open</button>
+    </form>
+    <div class="file-list" id="files"></div>
+    <div class="files-foot">
+      <label>Save downloads into <input class="field mono" id="dlDir" spellcheck="false"></label>
+      <button class="btn" id="uploadBtn">Upload a file here</button>
+      <input type="file" id="filePick" hidden multiple>
+    </div>
+  </section>
+</main>
+
+<dialog id="watchDlg">
+  <h2>What to watch</h2>
+  <p>The app reads iterations from a training log file and uses the tmux session to tell whether the run is still alive.</p>
+  <label for="wLog">Training log on the remote</label>
+  <input class="field mono" id="wLog" spellcheck="false" placeholder="/workspace/train.log">
+  <button type="button" class="btn" id="wFind" style="margin-top:8px">Find training logs</button>
+  <div class="cands" id="wCands"></div>
+  <label for="wTmux">tmux session running the training</label>
+  <select class="field" id="wTmux"></select>
+  <div class="dlg-actions"><button class="btn" data-close>Cancel</button><button class="btn btn-main" id="wSave">Watch this</button></div>
+</dialog>
+
+<dialog id="startDlg">
+  <h2>Start a run</h2>
+  <p>The command runs inside a new tmux session on the remote, with its output saved to the log file so it can be followed here.</p>
+  <label for="sSession">tmux session name</label>
+  <input class="field mono" id="sSession" spellcheck="false">
+  <label for="sLog">Log file</label>
+  <input class="field mono" id="sLog" spellcheck="false">
+  <label for="sCmd">Command</label>
+  <textarea class="field mono" id="sCmd" spellcheck="false"></textarea>
+  <div class="dlg-actions"><button class="btn" data-close>Cancel</button><button class="btn btn-main" id="sGo">Start run</button></div>
+</dialog>
+
+<dialog id="syncDlg">
+  <h2>Upload project changes</h2>
+  <p>Local files that are new or differ from the copy on the remote.</p>
+  <label for="yDir">Remote project folder</label>
+  <input class="field mono" id="yDir" spellcheck="false">
+  <label for="yPaths">Local paths to compare, separated by spaces (relative to the repo)</label>
+  <input class="field mono" id="yPaths" spellcheck="false">
+  <button type="button" class="btn" id="yCompare" style="margin-top:8px">Compare again</button>
+  <div class="sync-list" id="yList"></div>
+  <div class="dlg-actions"><button class="btn" data-close>Close</button><button class="btn btn-main" id="yGo" disabled>Upload</button></div>
+</dialog>
+
+<div class="toasts" id="toasts" role="status"></div>
+
+<script>
+"use strict";
+const TOKEN = "__TOKEN__";
+const $ = (id) => document.getElementById(id);
+const SVG = "http://www.w3.org/2000/svg";
+
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in (props || {})) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+function s(tag, attrs) { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: body !== undefined ? "POST" : "GET",
+    headers: { "X-VT-Token": TOKEN, "Content-Type": "application/json" },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+const act = (p) => p.catch((e) => toast("bad", "That did not work", e.message));
+
+const S = { state: null, rows: [], idx: new Map(), term: new Map(), events: [], live: false, hover: null, range: 0 };
+let charts = JSON.parse(localStorage.getItem("vt.charts") || "null");
+const DEFAULT_CHARTS = ["Mean reward", "Mean episode length", "Mean action std", "Mean value loss"];
+
+/* ---------- formatting ---------- */
+function fmt(v) {
+  if (v == null) return "nan";
+  const a = Math.abs(v);
+  if (a >= 10000) return Math.round(v).toLocaleString("en-US");
+  if (Number.isInteger(v)) return String(v);
+  if (a >= 100) return v.toFixed(1);
+  if (a >= 1) return v.toFixed(2);
+  if (a === 0) return "0";
+  return a >= 0.01 ? v.toFixed(3) : v.toPrecision(2);
+}
+const clock = (t) => new Date(t * 1000).toLocaleTimeString("en-GB");
+function ago(sec) { sec = Math.max(0, Math.round(sec)); return sec < 90 ? sec + " s ago" : sec < 5400 ? Math.round(sec / 60) + " min ago" : Math.round(sec / 3600) + " h ago"; }
+function tickFmt(v, step) {
+  if (Math.abs(v) >= 10000) return +(v / 1000).toPrecision(3) + "K";
+  return v.toFixed(Math.min(6, Math.max(0, -Math.floor(Math.log10(step) + 1e-9))));
+}
+const shortPath = (p) => (p.length > 34 ? "…" + p.slice(-33) : p);
+function size(n) { return n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : n < 1073741824 ? (n / 1048576).toFixed(1) + " MB" : (n / 1073741824).toFixed(2) + " GB"; }
+const whoClass = (w) => (w === "you" ? "you" : "ai");
+const whoName = (w) => (w === "you" ? "You" : w === "ai" ? "AI agent" : w === "system" ? "System" : w);
+
+/* ---------- toasts and desktop notifications ---------- */
+function toast(level, title, body, sticky) {
+  const t = h("div", { class: "toast " + level, onclick: () => t.remove() }, h("b", null, title), body ? h("span", null, body) : null);
+  $("toasts").append(t);
+  if (!sticky) setTimeout(() => t.remove(), 7000);
+}
+function beep() {
+  try {
+    const ac = beep.ac || (beep.ac = new AudioContext());
+    [660, 880].forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = f; g.gain.value = 0.08; o.connect(g).connect(ac.destination);
+      o.start(ac.currentTime + i * 0.16); o.stop(ac.currentTime + i * 0.16 + 0.14);
+    });
+  } catch (e) { /* no audio */ }
+}
+function announce(ev) {
+  toast(ev.level, ev.title, ev.body, ev.notify);
+  if (!ev.notify) return;
+  beep();
+  if (!document.hasFocus()) document.title = "● " + ev.title + " – Vast remote";
+  if ("Notification" in window && Notification.permission === "granted") new Notification(ev.title, { body: ev.body, tag: "vt" + ev.id });
+}
+window.addEventListener("focus", () => { document.title = "Vast remote"; });
+function renderNotifBanner() { $("notifBanner").hidden = !("Notification" in window) || Notification.permission === "granted"; }
+$("notifBtn").onclick = async () => { await Notification.requestPermission(); renderNotifBanner(); if (Notification.permission === "denied") toast("warn", "Notifications are blocked", "Allow them for this page in the browser's site settings."); };
+
+/* ---------- connection bar ---------- */
+$("connForm").onsubmit = (e) => {
+  e.preventDefault();
+  const c = S.state && S.state.conn, typed = $("ssh").value.trim();
+  const busy = c && ["connected", "connecting", "reconnecting"].includes(c.status) && typed === S.state.config.ssh;
+  if (busy) act(api("/api/disconnect", {}));
+  else if (typed) act(api("/api/connect", { ssh: typed }));
+  else toast("warn", "Paste an ssh command first", "Copy it from the Connect button of your Vast instance.");
+};
+$("ssh").oninput = () => renderConn();
+function renderConn() {
+  const st = S.state; if (!st) return;
+  const c = st.conn, box = $("connStatus"); box.replaceChildren();
+  const same = $("ssh").value.trim() === st.config.ssh;
+  $("connBtn").textContent = same && ["connected", "connecting", "reconnecting"].includes(c.status) ? "Disconnect" : "Connect";
+  const line = (cls, ...kids) => box.append(h("span", null, h("i", { class: "dot " + cls }), ...kids));
+  if (c.status === "idle") line("", "Not connected");
+  else if (c.status === "connecting") line("busy", "Connecting to ", h("strong", null, c.label), c.attempt ? `, attempt ${c.attempt + 1}` : "", c.error ? ` (${c.error})` : "");
+  else if (c.status === "reconnecting") line("busy", "Connection lost, retrying ", h("strong", null, c.label), c.error ? ` (${c.error})` : "");
+  else if (c.status === "failed") line("bad", "Could not connect: " + c.error);
+  else {
+    line("good", "Connected to ", h("strong", null, c.label));
+    for (const g of c.gpu) box.append(h("span", null, h("strong", null, g.name.replace(/^NVIDIA\s+(GeForce\s+)?/, "")), ` ${g.util}% busy, ${(g.mem_used / 1024).toFixed(1)} of ${(g.mem_total / 1024).toFixed(0)} GB, ${g.temp} °C`));
+    if (c.disk) box.append(h("span", null, "Disk free " + c.disk.split(" ")[0]));
+    for (const t of c.tunnels) box.append(t.ok
+      ? h("span", null, "Forwarding ", h("a", { href: `http://localhost:${t.port}`, target: "_blank", rel: "noreferrer" }, `localhost:${t.port}`))
+      : h("span", { title: t.error }, `Port ${t.port} not forwarded`));
+  }
+}
+
+/* ---------- run strip ---------- */
+function niceStep(total, n) {
+  const raw = total / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p;
+}
+function renderRun() {
+  const st = S.state; if (!st) return;
+  const t = st.train, c = st.conn, cfg = st.config, body = $("runBody");
+  const connected = c.status === "connected" || c.status === "reconnecting";
+  const actions = h("div", { class: "run-actions" },
+    connected && t.alive && cfg.tmux_session ? h("button", { class: "btn", onclick: stopRun }, "Stop run") : null,
+    connected && !t.alive ? h("button", { class: "btn", onclick: openStart }, "Start a run") : null,
+    connected ? h("button", { class: "btn", onclick: openWatch }, "Change what to watch") : null);
+  if (!connected || t.it == null) {
+    const msg = !connected ? "Paste the ssh command of your Vast instance above and connect. The app keeps retrying until the box answers."
+      : !cfg.log_path ? "No training log is being watched yet. Choose a log file or start a run."
+      : !t.log_found ? `The log ${cfg.log_path} does not exist on the remote yet.`
+      : t.catching_up ? "Reading the training log…" : `Watching ${cfg.log_path}. No training iteration has been logged yet.`;
+    body.replaceChildren(h("div", { class: "run-top" }, h("p", { class: "run-empty" }, msg), actions));
+    return;
+  }
+  const pill = t.traceback ? ["bad", "✕", "Crashed"] : t.nan ? ["bad", "✕", "NaN in metrics"]
+    : t.finished ? ["good", "✓", "Finished"] : t.alive ? ["good", "●", "Training"] : ["warn", "■", "Stopped"];
+  const fact = (label, value, id) => h("div", { class: "fact" }, h("span", null, label), h("b", id ? { id } : null, value));
+  const top = h("div", { class: "run-top" },
+    h("div", null,
+      h("div", { class: "pill " + pill[0] }, h("span", { "aria-hidden": "true" }, pill[1]), pill[2]),
+      h("div", { class: "iter", "aria-label": `Iteration ${t.it} of ${t.total}` }, String(t.it), h("small", null, "of " + t.total))),
+    h("div", { class: "run-facts" },
+      fact("Time left", t.finished ? "done" : (t.eta || "–")),
+      fact("Elapsed", t.elapsed || "–"),
+      fact("Last update", t.last_row_t ? ago(Date.now() / 1000 - t.last_row_t - clockSkew) : "–", "lastUpd")),
+    actions);
+
+  const total = Math.max(t.total || 1, 1);
+  const track = h("div", { class: "track", id: "track", title: "Click to add an alert at that iteration" },
+    h("div", { class: "track-fill", style: `width:${Math.min(100, (t.it / total) * 100)}%` }));
+  const step = niceStep(total, 6);
+  for (let v = 0; v <= total + 1e-9; v += step) track.append(h("div", { class: "tick", style: `left:${(v / total) * 100}%` }, h("span", null, String(Math.round(v)))));
+  for (const r of st.rules) if (r.kind === "iter" && r.at <= total) {
+    track.append(h("button", {
+      class: `flag ${whoClass(r.by)}${r.fired ? " fired" : ""}`, style: `left:${(r.at / total) * 100}%`,
+      title: `Alert at iteration ${r.at}, set by ${whoName(r.by)}${r.fired ? ", already fired" : ""}. Click to remove.`,
+      onclick: (e) => { e.stopPropagation(); act(api("/api/rules/remove", { id: r.id })); },
+    }, h("b", null, (r.fired ? "✓ " : "") + r.at), h("i")));
+  }
+  const ghost = h("div", { class: "flag ghost", hidden: true }, h("b"), h("i"));
+  track.append(ghost);
+  const snap = total >= 1000 ? 50 : total >= 200 ? 10 : 1;
+  const at = (e) => { const b = track.getBoundingClientRect(); return Math.max(snap, Math.min(total, Math.round(((e.clientX - b.left) / b.width) * total / snap) * snap)); };
+  track.onpointermove = (e) => { const v = at(e); ghost.hidden = v <= t.it; ghost.style.left = (v / total) * 100 + "%"; ghost.firstChild.textContent = "Alert at " + v; };
+  track.onpointerleave = () => { ghost.hidden = true; };
+  track.onclick = (e) => { const v = at(e); if (v <= t.it) toast("warn", "Already past that point", `Training is at iteration ${t.it}.`); else addIterAlerts([v]); };
+
+  const form = h("form", { onsubmit: (e) => { e.preventDefault(); const inp = e.target.querySelector("input"); const vals = inp.value.split(/[\s,]+/).map(Number).filter((n) => n > 0); if (vals.length) { addIterAlerts(vals); inp.value = ""; } } },
+    h("label", { for: "alertAt" }, "Alert me at iteration"),
+    h("input", { class: "field num", id: "alertAt", placeholder: "1000, 2000", inputmode: "numeric", autocomplete: "off" }),
+    h("button", { class: "btn" }, "Add alert"));
+  const foot = h("div", { class: "run-foot" }, form, h("span", null, "or click the track"),
+    h("span", { class: "watching mono" }, `${cfg.log_path}${cfg.tmux_session ? "  in tmux " + cfg.tmux_session : ""}`));
+  const keepFocus = document.activeElement && document.activeElement.id === "alertAt" ? document.activeElement.value : null;
+  body.replaceChildren(top, h("div", { class: "track-wrap" }, track), foot);
+  if (keepFocus !== null) { const i = $("alertAt"); i.value = keepFocus; i.focus(); }
+}
+let clockSkew = 0;
+setInterval(() => { const e = $("lastUpd"), t = S.state && S.state.train; if (e && t && t.last_row_t) e.textContent = ago(Date.now() / 1000 - t.last_row_t - clockSkew); }, 1000);
+async function addIterAlerts(vals) { for (const v of vals) await act(api("/api/rules/add", { kind: "iter", at: v, who: "you" })); }
+function stopRun() { if (confirm(`Stop the run? This ends tmux session ${S.state.config.tmux_session} on the remote.`)) act(api("/api/train/stop", {})); }
+
+/* ---------- charts ---------- */
+function upsertRows(rows) {
+  let sort = false;
+  for (const r of rows) {
+    const i = S.idx.get(r.it);
+    if (i !== undefined) S.rows[i] = r;
+    else { if (S.rows.length && r.it < S.rows[S.rows.length - 1].it) sort = true; S.idx.set(r.it, S.rows.length); S.rows.push(r); }
+  }
+  if (sort) { S.rows.sort((a, b) => a.it - b.it); S.idx = new Map(S.rows.map((r, i) => [r.it, i])); }
+  scheduleCharts();
+}
+let chartTimer = 0;
+function scheduleCharts() { if (!chartTimer) chartTimer = requestAnimationFrame(() => { chartTimer = 0; renderCharts(); renderMetricList(); }); }
+function shown() { return S.range ? S.rows.slice(-S.range) : S.rows; }
+function allKeys() { const k = new Set(); for (const r of S.rows.slice(-3)) for (const n in r.m) k.add(n); return [...k].sort(); }
+function saveCharts() { localStorage.setItem("vt.charts", JSON.stringify(charts)); }
+
+function renderCharts() {
+  const box = $("charts");
+  if (!S.rows.length) { box.replaceChildren(h("p", { class: "empty" }, "Metrics appear here once the first training iteration is read from the log.")); return; }
+  if (!charts) { const keys = allKeys(); charts = DEFAULT_CHARTS.filter((k) => keys.includes(k)); if (!charts.length) charts = keys.slice(0, 4); }
+  const have = new Map([...box.querySelectorAll(".chart")].map((c) => [c.dataset.key, c]));
+  const want = charts.map((key) => have.get(key) || makeChart(key));
+  if (want.length !== box.children.length || want.some((c, i) => box.children[i] !== c)) box.replaceChildren(...want);
+  if (!want.length) box.replaceChildren(h("p", { class: "empty" }, "No charts selected. Tick metrics in the list below to chart them."));
+  for (const c of want) drawChart(c);
+}
+function makeChart(key) {
+  const svg = s("svg", { role: "img", "aria-label": key + " over iterations" });
+  const card = h("div", { class: "chart" },
+    h("div", { class: "chart-head" }, h("h3", { title: key }, key), h("b"),
+      h("button", { class: "btn btn-quiet", "aria-label": "Remove chart " + key, onclick: () => { charts = charts.filter((k) => k !== key); saveCharts(); scheduleCharts(); } }, "×")),
+    svg);
+  card.dataset.key = key;
+  svg.addEventListener("pointermove", (e) => {
+    const g = card._geom; if (!g) return;
+    const b = svg.getBoundingClientRect(), it = g.x0 + ((e.clientX - b.left - g.l) / g.w) * (g.x1 - g.x0);
+    const rows = shown(); let lo = 0, hi = rows.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (rows[m].it < it) lo = m + 1; else hi = m; }
+    if (lo > 0 && it - rows[lo - 1].it < rows[lo].it - it) lo--;
+    setHover(rows[lo] ? rows[lo].it : null);
+  });
+  svg.addEventListener("pointerleave", () => setHover(null));
+  return card;
+}
+function yTicks(lo, hi) {
+  if (lo === hi) { lo -= Math.abs(lo) * 0.1 || 1; hi += Math.abs(hi) * 0.1 || 1; }
+  const step = niceStep(hi - lo, 3), a = Math.floor(lo / step) * step, out = [];
+  for (let v = a; v <= hi + step * 0.999; v += step) out.push(+v.toPrecision(12));
+  return out;
+}
+function drawChart(card) {
+  const key = card.dataset.key, svg = card.querySelector("svg");
+  const W = Math.max(svg.clientWidth, 120), H = 120, l = 44, r = 6, top = 8, bot = 18, w = W - l - r, hgt = H - top - bot;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.replaceChildren();
+  const pts = []; for (const row of shown()) { const v = row.m[key]; if (v != null) pts.push([row.it, v]); }
+  if (!pts.length) { card._geom = null; card.querySelector("b").textContent = "–"; const t = s("text", { x: l, y: 60 }); t.textContent = "No data for this metric yet"; svg.append(t); return; }
+  let lo = Infinity, hi = -Infinity; for (const p of pts) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }
+  const ticks = yTicks(lo, hi), y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  const x0 = pts[0][0], x1 = Math.max(pts[pts.length - 1][0], x0 + 1);
+  const X = (it) => l + ((it - x0) / (x1 - x0)) * w, Y = (v) => top + (1 - (v - y0) / (y1 - y0)) * hgt;
+  for (const tv of ticks) {
+    svg.append(s("line", { class: "grid-line", x1: l, x2: W - r, y1: Y(tv), y2: Y(tv) }));
+    const t = s("text", { x: l - 6, y: Y(tv) + 4, "text-anchor": "end" }); t.textContent = tickFmt(tv, ticks[1] - ticks[0]); svg.append(t);
+  }
+  const a = s("text", { x: l, y: H - 3 }); a.textContent = "iteration " + x0; svg.append(a);
+  const z = s("text", { x: W - r, y: H - 3, "text-anchor": "end" }); z.textContent = String(pts[pts.length - 1][0]); svg.append(z);
+  let draw = pts;                     // keep spikes when there are more points than pixels
+  if (pts.length > w * 2) {
+    draw = []; const per = pts.length / w;
+    for (let i = 0; i < w; i++) {
+      const seg = pts.slice(Math.floor(i * per), Math.max(Math.floor((i + 1) * per), Math.floor(i * per) + 1));
+      let mn = seg[0], mx = seg[0]; for (const p of seg) { if (p[1] < mn[1]) mn = p; if (p[1] > mx[1]) mx = p; }
+      if (mn[0] <= mx[0]) draw.push(mn, mx); else draw.push(mx, mn);
+    }
+  }
+  svg.append(s("path", { class: "series", d: draw.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("") }));
+  const cross = s("line", { class: "cross", y1: top, y2: top + hgt, visibility: "hidden" }), dot = s("circle", { class: "marker", r: 4.5, visibility: "hidden" });
+  svg.append(cross, dot);
+  card._geom = { l, w, x0, x1, X, Y, cross, dot, last: pts[pts.length - 1][1] };
+  paintHover(card);
+}
+function paintHover(card) {
+  const g = card._geom; if (!g) return;
+  const row = S.hover != null ? S.rows[S.idx.get(S.hover)] : null, v = row ? row.m[card.dataset.key] : null;
+  card.querySelector("b").textContent = fmt(row && v != null ? v : g.last);
+  const on = row && v != null && row.it >= g.x0 && row.it <= g.x1;
+  g.cross.setAttribute("visibility", on ? "visible" : "hidden"); g.dot.setAttribute("visibility", on ? "visible" : "hidden");
+  if (on) { const x = g.X(row.it); g.cross.setAttribute("x1", x); g.cross.setAttribute("x2", x); g.dot.setAttribute("cx", x); g.dot.setAttribute("cy", g.Y(v)); }
+}
+function setHover(it) {
+  if (S.hover === it) return; S.hover = it;
+  $("hoverIt").textContent = it != null ? "Iteration " + it : "";
+  for (const c of document.querySelectorAll(".chart")) paintHover(c);
+}
+$("range").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.range = +b.dataset.n; for (const x of $("range").children) x.setAttribute("aria-pressed", x === b); scheduleCharts(); };
+new ResizeObserver(() => scheduleCharts()).observe($("charts"));
+
+function renderMetricList() {
+  const keys = allKeys(), last = S.rows[S.rows.length - 1], q = $("metricFilter").value.toLowerCase(), box = $("metricList");
+  const sel = $("mrKey"), cur = sel.value;
+  if (sel.options.length !== keys.length) { sel.replaceChildren(...keys.map((k) => h("option", { value: k }, k))); if (cur) sel.value = cur; }
+  if (!$("metricList").closest("details").open) return;
+  box.replaceChildren(...keys.filter((k) => k.toLowerCase().includes(q)).map((k) => {
+    const cb = h("input", { type: "checkbox" }); cb.checked = !!charts && charts.includes(k);
+    cb.onchange = () => { charts = (charts || []).filter((x) => x !== k); if (cb.checked) charts.push(k); saveCharts(); scheduleCharts(); };
+    return h("label", null, cb, h("span", { title: k }, k), h("b", { class: "num" }, last && k in last.m ? fmt(last.m[k]) : "–"));
+  }));
+}
+$("metricFilter").oninput = renderMetricList;
+document.querySelector("details.metrics").ontoggle = renderMetricList;
+
+/* ---------- shared console ---------- */
+function stick(fn) { const log = $("log"), bottom = log.scrollHeight - log.scrollTop - log.clientHeight < 60; fn(); if (bottom) log.scrollTop = log.scrollHeight; }
+function upsertEntry(e) {
+  let rec = S.term.get(e.id);
+  stick(() => {
+    if (!rec) {
+      const el = h("article", { class: `entry ${whoClass(e.who)} ${e.kind}` });
+      rec = { el, out: null }; S.term.set(e.id, rec); $("log").append(el);
+    }
+    const head = h("header", null, h("span", { class: "who" }, whoName(e.who)), h("time", null, clock(e.t)));
+    if (e.kind === "note") { rec.el.replaceChildren(head, h("p", null, e.text)); return; }
+    head.append(h("span", { class: "mono" }, e.cwd));
+    if (e.running) head.append(h("span", { class: "running" }, "running"), h("button", { class: "btn btn-quiet", onclick: () => act(api("/api/term/kill", { id: e.id })) }, "Stop"));
+    else head.append(h("span", { class: "exit" + (e.exit ? " bad" : "") }, `exit ${e.exit} in ${e.dur} s`));
+    rec.out = h("pre", { class: "out" }, e.output || "");
+    rec.el.replaceChildren(head, h("pre", { class: "cmdline" }, e.text), rec.out);
+    if (!e.output) rec.out.hidden = !e.running;
+  });
+}
+function appendChunk(c) { const rec = S.term.get(c.id); if (rec && rec.out) stick(() => { rec.out.hidden = false; rec.out.append(c.text); rec.out.scrollTop = rec.out.scrollHeight; }); }
+const hist = JSON.parse(localStorage.getItem("vt.hist") || "[]"); let histAt = hist.length;
+$("cmdForm").onsubmit = (e) => {
+  e.preventDefault();
+  const v = $("cmd").value.trim(); if (!v) return;
+  hist.push(v); if (hist.length > 200) hist.shift(); histAt = hist.length; localStorage.setItem("vt.hist", JSON.stringify(hist));
+  $("cmd").value = "";
+  act(v.startsWith("#") ? api("/api/term/note", { who: "you", text: v.replace(/^#\s*/, "") }) : api("/api/term/run", { who: "you", cmd: v }));
+  $("log").scrollTop = $("log").scrollHeight;
+};
+$("cmd").onkeydown = (e) => {
+  if (e.key === "ArrowUp" && histAt > 0) { histAt--; $("cmd").value = hist[histAt]; e.preventDefault(); }
+  else if (e.key === "ArrowDown") { histAt = Math.min(hist.length, histAt + 1); $("cmd").value = hist[histAt] || ""; e.preventDefault(); }
+};
+
+/* ---------- alerts ---------- */
+function renderRules() {
+  const rules = S.state ? S.state.rules : [], box = $("rules");
+  if (!rules.length) { box.replaceChildren(h("p", { class: "empty" }, "No alerts set. Click the iteration track above, or add a metric alert below, and this tab will notify you when it triggers.")); return; }
+  box.replaceChildren(...rules.map((r) => h("div", { class: "rule" },
+    h("i", { class: "swatch", style: `background:var(--${whoClass(r.by)})` }),
+    h("span", { class: "what" }, r.kind === "iter" ? `Iteration ${r.at}` : `${r.key} ${r.op === "<" ? "below" : "above"} ${fmt(r.value)}`),
+    h("span", { class: "meta" }, r.fired ? `fired ${clock(r.fired.t)} at iteration ${r.fired.it}` : `waiting, set by ${whoName(r.by)}`),
+    r.fired && r.kind === "metric" ? h("button", { class: "btn btn-quiet", onclick: () => act(api("/api/rules/rearm", { id: r.id })) }, "Arm again") : null,
+    h("button", { class: "btn btn-quiet", onclick: () => act(api("/api/rules/remove", { id: r.id })) }, "Remove"))));
+}
+$("metricRule").onsubmit = (e) => {
+  e.preventDefault();
+  const value = parseFloat($("mrVal").value);
+  if (!$("mrKey").value || Number.isNaN(value)) return toast("warn", "Choose a metric and a value", "Metrics are listed once training iterations have been read.");
+  act(api("/api/rules/add", { kind: "metric", key: $("mrKey").value, op: $("mrOp").value, value, who: "you" })).then(() => { $("mrVal").value = ""; });
+};
+const ICON = { good: "✓", warn: "▲", bad: "✕", alert: "⚑", info: "·" };
+function renderEvents() {
+  const box = $("events");
+  if (!S.events.length) { box.replaceChildren(h("p", { class: "muted" }, "Nothing has happened yet.")); return; }
+  box.replaceChildren(...S.events.slice(-80).reverse().map((ev) => h("div", { class: "ev" },
+    h("time", null, clock(ev.t)), h("b", { class: `ico ${ev.level} ${whoClass(ev.who)}`, "aria-hidden": "true" }, ICON[ev.level] || ICON.info),
+    h("div", null, h("b", null, ev.title), ev.body ? h("span", null, "  " + ev.body) : null))));
+}
+
+/* ---------- files ---------- */
+let curPath = "";
+async function openPath(path) {
+  const box = $("files");
+  try {
+    const res = await api("/api/files?path=" + encodeURIComponent(path));
+    curPath = res.path; $("path").value = res.path;
+    if (!res.entries.length) { box.replaceChildren(h("p", { class: "empty", style: "padding:14px" }, "This folder is empty. Drop files here to upload them.")); return; }
+    box.replaceChildren(...res.entries.map((f) => {
+      const full = res.path.replace(/\/$/, "") + "/" + f.name;
+      const name = f.dir ? h("button", { class: "name dir mono", onclick: () => openPath(full) }, f.name + "/") : h("span", { class: "name mono", title: f.name }, f.name);
+      const dl = h("button", { class: "btn btn-quiet" }, "Download");
+      dl.onclick = async () => {
+        dl.disabled = true; dl.textContent = "Saving…";
+        try { const r = await api("/api/download", { remote: full, local_dir: $("dlDir").value.trim() }); toast("good", "Downloaded", r.local); }
+        catch (err) { toast("bad", "Download failed", err.message); }
+        dl.disabled = false; dl.textContent = "Download";
+      };
+      return h("div", { class: "file" }, name, h("span", { class: "sz" }, f.dir ? "" : size(f.size)), h("span", { class: "tm" }, new Date(f.mtime * 1000).toLocaleString("en-GB", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })), dl);
+    }));
+  } catch (err) { box.replaceChildren(h("p", { class: "empty", style: "padding:14px" }, err.message)); }
+}
+$("pathForm").onsubmit = (e) => { e.preventDefault(); openPath($("path").value.trim() || "~"); };
+$("upDir").onclick = () => openPath(curPath.replace(/\/[^/]*\/?$/, "") || "/");
+async function uploadFiles(list) {
+  if (!curPath) return toast("warn", "Open a remote folder first", "Files are uploaded into the folder shown in the list.");
+  for (const f of list) {
+    toast("info", "Uploading " + f.name, size(f.size));
+    try {
+      const r = await fetch(`/api/upload?dir=${encodeURIComponent(curPath)}&name=${encodeURIComponent(f.name)}`, { method: "POST", headers: { "X-VT-Token": TOKEN }, body: f });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error);
+      toast("good", "Uploaded", j.remote);
+    } catch (err) { toast("bad", "Upload failed: " + f.name, err.message); }
+  }
+  openPath(curPath);
+}
+$("uploadBtn").onclick = () => $("filePick").click();
+$("filePick").onchange = (e) => { uploadFiles([...e.target.files]); e.target.value = ""; };
+const fl = $("files");
+fl.ondragover = (e) => { e.preventDefault(); fl.classList.add("drag"); };
+fl.ondragleave = () => fl.classList.remove("drag");
+fl.ondrop = (e) => { e.preventDefault(); fl.classList.remove("drag"); uploadFiles([...e.dataTransfer.files]); };
+
+/* ---------- dialogs ---------- */
+for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close();
+function openWatch() {
+  const cfg = S.state.config, c = S.state.conn;
+  $("wLog").value = cfg.log_path; $("wCands").replaceChildren();
+  $("wTmux").replaceChildren(h("option", { value: "" }, "None (judge by whether the log is growing)"), ...[...new Set([...c.tmux, cfg.tmux_session].filter(Boolean))].map((t) => h("option", { value: t }, t)));
+  $("wTmux").value = cfg.tmux_session; $("watchDlg").showModal();
+}
+$("wFind").onclick = async () => {
+  $("wCands").replaceChildren(h("span", { class: "muted" }, "Searching the remote…"));
+  try {
+    const res = await api("/api/discover");
+    $("wCands").replaceChildren(...(res.logs.length ? res.logs.map((l) => h("button", { type: "button", class: "btn mono", onclick: () => { $("wLog").value = l.path; } }, `${l.path}   (${size(l.size)}, ${ago(Date.now() / 1000 - l.mtime)})`)) : [h("span", { class: "muted" }, "No training logs found under /workspace or /root. Type the path instead.")]));
+  } catch (err) { $("wCands").replaceChildren(h("span", { class: "muted" }, err.message)); }
+};
+$("wSave").onclick = () => act(api("/api/config", { log_path: $("wLog").value, tmux_session: $("wTmux").value })).then(() => $("watchDlg").close());
+function openStart() { const l = S.state.config.launch; $("sSession").value = l.session; $("sLog").value = l.log; $("sCmd").value = l.command; $("startDlg").showModal(); }
+$("sGo").onclick = async () => {
+  $("sGo").disabled = true;
+  try { await api("/api/train/start", { session: $("sSession").value, log: $("sLog").value, command: $("sCmd").value, who: "you" }); $("startDlg").close(); }
+  catch (err) { toast("bad", "The run did not start", err.message); }
+  $("sGo").disabled = false;
+};
+async function compareSync() {
+  const box = $("yList"); box.replaceChildren(h("p", { class: "muted", style: "padding:10px;margin:0" }, "Comparing with the remote…")); $("yGo").disabled = true;
+  try {
+    await api("/api/config", { project_dir: $("yDir").value, sync_paths: $("yPaths").value.split(/\s+/).filter(Boolean) });
+    const res = await api("/api/sync/preview"), diff = res.items.filter((i) => i.status !== "same");
+    if (!diff.length) { box.replaceChildren(h("p", { class: "muted", style: "padding:10px;margin:0" }, `All ${res.items.length} files already match the remote.`)); return; }
+    const count = () => { const n = box.querySelectorAll("input:checked").length; $("yGo").disabled = !n; $("yGo").textContent = n ? `Upload ${n} file${n > 1 ? "s" : ""}` : "Upload"; };
+    box.replaceChildren(...diff.map((i) => {
+      const cb = h("input", { type: "checkbox", value: i.path, onchange: count }); cb.checked = i.status !== "eol";
+      return h("label", null, cb, h("span", { class: "mono" }, i.path), h("em", null, `${i.status === "eol" ? "same text, line endings differ" : i.status}, ${size(i.size)}`));
+    }));
+    count();
+  } catch (err) { box.replaceChildren(h("p", { class: "muted", style: "padding:10px;margin:0" }, err.message)); }
+}
+$("syncBtn").onclick = () => { const cfg = S.state.config; $("yDir").value = cfg.project_dir; $("yPaths").value = cfg.sync_paths.join(" "); $("yGo").textContent = "Upload"; $("syncDlg").showModal(); compareSync(); };
+$("yCompare").onclick = compareSync;
+$("yGo").onclick = async () => {
+  const only = [...$("yList").querySelectorAll("input:checked")].map((c) => c.value); if (!only.length) return;
+  $("yGo").disabled = true; $("yGo").textContent = "Uploading…";
+  try { const r = await api("/api/sync", { only, who: "you" }); toast("good", `Uploaded ${r.uploaded.length} file${r.uploaded.length === 1 ? "" : "s"}`, r.remote_dir); $("syncDlg").close(); if (curPath) openPath(curPath); }
+  catch (err) { toast("bad", "Upload failed", err.message); $("yGo").disabled = false; $("yGo").textContent = "Upload"; }
+};
+
+/* ---------- state plumbing ---------- */
+let firstState = true, wasConnected = false;
+function applyState(st) {
+  S.state = st; clockSkew = Date.now() / 1000 - st.now;
+  if (firstState) { $("ssh").value = st.config.ssh; $("dlDir").value = st.config.download_dir; firstState = false; }
+  $("prompt").textContent = shortPath(st.cwd); $("prompt").title = st.cwd;
+  renderConn(); renderRun(); renderRules();
+  const connected = st.conn.status === "connected";
+  if (connected && !wasConnected) openPath(curPath || st.config.project_dir);
+  wasConnected = connected;
+}
+async function loadSnapshot() {
+  const snap = await api("/api/snapshot");
+  S.rows = []; S.idx.clear(); upsertRows(snap.rows);
+  S.term.clear(); $("log").replaceChildren(); for (const e of snap.term) upsertEntry(e);
+  $("log").scrollTop = $("log").scrollHeight;
+  S.events = snap.events; renderEvents();
+  applyState(snap.state); S.live = true;
+}
+function connectStream() {
+  const es = new EventSource("/api/events?token=" + encodeURIComponent(TOKEN));
+  const on = (name, fn) => es.addEventListener(name, (e) => fn(JSON.parse(e.data)));
+  es.onopen = () => loadSnapshot().catch((e) => toast("bad", "Could not load the app state", e.message));
+  on("state", applyState);
+  on("rows", upsertRows);
+  on("reset", () => { S.rows = []; S.idx.clear(); S.hover = null; scheduleCharts(); });
+  on("term", upsertEntry);
+  on("chunk", appendChunk);
+  on("cwd", (d) => { $("prompt").textContent = shortPath(d.cwd); $("prompt").title = d.cwd; });
+  on("event", (ev) => { if (!S.events.some((x) => x.id === ev.id)) S.events.push(ev); renderEvents(); if (S.live) announce(ev); });
+  es.onerror = () => { $("connStatus").replaceChildren(h("span", null, h("i", { class: "dot bad" }), "The local app is not answering. Start it again with: python vastai-tool/server.py")); };
+}
+renderNotifBanner(); renderEvents(); renderCharts();
+connectStream();
+</script>
+</body>
+</html>

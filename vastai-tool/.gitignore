@@ -1,0 +1,4 @@
+# local state (ssh command, session token) and downloaded files
+data/
+downloads/
+__pycache__/
