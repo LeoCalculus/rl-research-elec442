@@ -128,8 +128,9 @@ class LocomotionCommandCfg(CommandTermCfg):
   ang_decel: float = 3.0          # faster angular braking when stopping a turn
   ang_still_prob: float = 0.25    # extra prob of sampling w* = 0 (enables straight motion)
 
-  # joint stop probability: forces both v* = 0 and w* = 0 (sudden stop & handover state)
-  full_stop_prob: float = 0.15
+  # joint stop probabilities: practice sudden stops and symmetric handover holds
+  full_stop_prob: float = 0.15      # stop prob at episode start or when already stopped
+  post_move_stop_prob: float = 0.55 # after any motion, high prob of full stop before next move
 
   def build(self, env: ManagerBasedRlEnv) -> LocomotionCommand:
     return LocomotionCommand(self, env)
@@ -176,6 +177,8 @@ class LocomotionCommand(CommandTerm):
       raise ValueError("ang_accel and ang_decel must be positive.")
     if not (0.0 <= cfg.full_stop_prob <= 1.0):
       raise ValueError("full_stop_prob must lie in [0.0, 1.0].")
+    if not (0.0 <= cfg.post_move_stop_prob <= 1.0):
+      raise ValueError("post_move_stop_prob must lie in [0.0, 1.0].")
 
     self.robot: Entity = env.scene[cfg.entity_name]
 
@@ -359,8 +362,17 @@ class LocomotionCommand(CommandTerm):
       self.cfg.ang_still_prob,
     )
 
-    # force full stop on a subset of resamples to practice sudden stops and handover holds
-    full_stop = torch.rand(n, device=self.device) < self.cfg.full_stop_prob
+    # after a motion command (not fresh episode reset), bias toward an explicit full stop
+    # so the policy repeatedly practices sudden stops and settling into symmetric four-leg stance
+    was_moving = (self.command_counter[env_ids] > 0) & (
+      (self.speed.target[env_ids] != 0.0) | (self.yaw.target[env_ids] != 0.0)
+    )
+    stop_prob = torch.where(
+      was_moving,
+      torch.full((n,), self.cfg.post_move_stop_prob, device=self.device),
+      torch.full((n,), self.cfg.full_stop_prob, device=self.device),
+    )
+    full_stop = torch.rand(n, device=self.device) < stop_prob
     speed[full_stop] = 0.0
     yaw_rate[full_stop] = 0.0
 

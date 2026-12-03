@@ -52,6 +52,7 @@ DEFAULTS = {
   "project_dir": "/workspace/p2",
   "log_path": "",
   "tmux_session": "",
+  "auto_follow": True,  # switch to a newly started run when the watched one is not alive
   "download_dir": "vastai-tool/downloads",
   "sync_paths": ["src", "pyproject.toml"],
   "sync_exclude": ["*.pt", "*.pth", "*.pyc", "*/__pycache__/*", "*.onnx", "*.mp4"],
@@ -239,20 +240,37 @@ done | sort -rn | head -12
 '''
 
 
-def poll_script(log: str, offset: int) -> str:
+def poll_script(log: str) -> str:
+  """Health check only (GPU, tmux, disk, log size). The log text itself comes from follow_script."""
   s = [
     'echo "@@HOST@@$(hostname)"',
+    'echo "@@NOW@@$(date +%s)"',
     'echo "@@GPU@@"; nvidia-smi --query-gpu=name,memory.used,memory.total,utilization.gpu,temperature.gpu'
     ' --format=csv,noheader,nounits 2>/dev/null',
     'echo "@@TMUX@@"; tmux ls -F "#{session_name}" 2>/dev/null',
     'echo "@@DISK@@"; df -h --output=avail,pcent /workspace 2>/dev/null | tail -1',
   ]
   if log:
-    s.append(f'L={shq(log)}; if [ -f "$L" ]; then echo "@@SIZE@@$(stat -c %s "$L")"; echo "@@LOG@@"; '
-             f'tail -c +{offset + 1} "$L" | head -c 3000000; else echo "@@SIZE@@-1"; echo "@@LOG@@"; fi')
+    s.append(f'L={shq(log)}; if [ -f "$L" ]; then echo "@@SIZE@@$(stat -c %s "$L")"; else echo "@@SIZE@@-1"; fi')
   else:
-    s.append('echo "@@SIZE@@-1"; echo "@@LOG@@"')
+    s.append('echo "@@SIZE@@-1"')
+  s.append('echo "@@END@@"')
   return "\n".join(s) + "\n"
+
+
+def follow_script(log: str, offset: int) -> str:
+  """Stream the log from a byte offset for as long as the ssh connection lives. `cat` waits
+  on the connection's stdin, so the remote tail is cleaned up when the local side goes away."""
+  return (f"tail -c +{offset + 1} -F {shq(log)} 2>/dev/null &\nT=$!\ncat >/dev/null\nkill $T 2>/dev/null\n")
+
+
+# Which tmux session is writing a given log: pane pids, then every process with its parent.
+SESSIONS = "tmux list-panes -a -F '#{session_name} #{pane_pid}' 2>/dev/null\necho @@PS@@\nps -eo pid=,ppid=,args=\n"
+
+
+def forget_fired_iteration_alerts() -> None:
+  """Iteration alerts that already fired belong to the previous run. Call with LOCK held."""
+  CFG["rules"] = [r for r in CFG["rules"] if not (r["kind"] == "iter" and r.get("fired"))]
 
 
 class Monitor(threading.Thread):
@@ -273,6 +291,11 @@ class Monitor(threading.Thread):
     self.disk = ""
     self.tunnels: list[dict] = []
     self.tunnel_procs: list[subprocess.Popen] = []
+    self.follow_proc: subprocess.Popen | None = None
+    self.remote_now = 0
+    self._last_scan = 0.0
+    self._last_pub = 0.0
+    self._pub_timer = False
     self.gen = 0
     self.delay = POLL_S
     self.reset_training()
@@ -282,6 +305,7 @@ class Monitor(threading.Thread):
     with LOCK:
       self.gen += 1
       self.offset = 0
+      self.log_size = -1
       self.decoder = codecs.getincrementaldecoder("utf-8")("replace")
       self.buf = ""
       self.rows: dict[int, dict] = {}
@@ -298,7 +322,17 @@ class Monitor(threading.Thread):
       self.was_alive = False
       self.stall_told = False
       self.end_told = False
+    self.stop_follow()  # the follower restarts from byte 0 on its own
     HUB.publish("reset", {})
+    self.wake.set()
+
+  def stop_follow(self) -> None:
+    p = self.follow_proc
+    if p is not None:
+      try:
+        p.terminate()
+      except OSError:
+        pass
 
   def connect(self, command: str) -> None:
     target = SshTarget(command)
@@ -322,6 +356,7 @@ class Monitor(threading.Thread):
       self.status = "idle"
       self.error = ""
       self.stop_tunnels()
+    self.stop_follow()
     publish_state()
 
   # -- port forwards from -L in the pasted command
@@ -351,8 +386,75 @@ class Monitor(threading.Thread):
         pass
     self.tunnel_procs, self.tunnels = [], []
 
+  # -- live log stream
+  def catching_up(self) -> bool:
+    return self.log_size > 0 and self.log_size - self.offset > 300_000
+
+  def publish_soon(self) -> None:
+    """Push state to the browsers now, or shortly if one was just sent (at most ~4 per second)."""
+    with LOCK:
+      wait = 0.25 - (time.time() - self._last_pub)
+      if wait > 0:
+        if not self._pub_timer:
+          self._pub_timer = True
+          timer = threading.Timer(wait, self._publish_late)
+          timer.daemon = True
+          timer.start()
+        return
+      self._last_pub = time.time()
+    publish_state()
+
+  def _publish_late(self) -> None:
+    with LOCK:
+      self._pub_timer = False
+      self._last_pub = time.time()
+    publish_state()
+
+  def _follow_loop(self) -> None:
+    """Second thread: one long-lived ssh running `tail -F`, so every iteration is parsed and
+    shown the moment the trainer logs it instead of on the next health poll."""
+    while True:
+      target, log, gen = self.target, CFG["log_path"], self.gen
+      if not (self.want and target is not None and log and self.status == "connected" and self.log_found):
+        time.sleep(0.5)
+        continue
+      p = None
+      try:
+        with LOCK:
+          if gen != self.gen:
+            continue
+          offset = self.offset
+        p = target.popen(follow_script(log, offset), feed_stdin=True, merge_err=False)
+        self.follow_proc = p
+        while True:
+          data = p.stdout.read(65536)
+          if not data:
+            break
+          with LOCK:
+            if gen != self.gen or target is not self.target or log != CFG["log_path"]:
+              break
+            self.offset += len(data)
+            self.last_growth_t = time.time()
+            changed = self.ingest(self.decoder.decode(data))
+          if changed:
+            HUB.publish("rows", changed)
+            if not self.catching_up():
+              self.check_rules()
+            self.publish_soon()
+      except Exception:
+        pass
+      finally:
+        self.follow_proc = None
+        if p is not None:
+          try:
+            p.kill()
+          except OSError:
+            pass
+      time.sleep(1.0)
+
   # -- main loop
   def run(self) -> None:
+    threading.Thread(target=self._follow_loop, daemon=True).start()
     while True:
       self.wake.wait(timeout=self.delay)
       self.wake.clear()
@@ -385,17 +487,16 @@ class Monitor(threading.Thread):
 
   def poll_once(self) -> None:
     target, gen = self.target, self.gen
-    log, offset = CFG["log_path"], self.offset
+    log, offset = CFG["log_path"], self.offset  # offset read before the call, so it is never past the size
     try:
-      rc, out, err = target.run(poll_script(log, offset), timeout=40)
+      rc, out, err = target.run(poll_script(log), timeout=40)
     except subprocess.TimeoutExpired:
       return self.on_failure("ssh timed out")
-    i = out.find(b"@@LOG@@\n")
-    if rc == 255 or i < 0:
+    head = out.decode("utf-8", "replace")
+    if rc == 255 or "@@END@@" not in head:
       return self.on_failure(err or "ssh failed")
     if target is not self.target:
       return
-    head, logbytes = out[:i].decode("utf-8", "replace"), out[i + 8:]
     first = self.status != "connected"
     with LOCK:
       if first:
@@ -410,27 +511,78 @@ class Monitor(threading.Thread):
       if not CFG["log_path"]:
         self.autodiscover()
         return
-    if gen != self.gen:
+    self.delay = POLL_S
+    if gen != self.gen or log != CFG["log_path"]:
       return
     with LOCK:
       now = time.time()
       self.log_found = size >= 0
+      self.log_size = size
       if size >= 0 and size < offset:  # log was replaced: start over
-        self.delay = 0.2
         threading.Thread(target=self.reset_training, daemon=True).start()
         return
-      if logbytes:
-        self.offset = offset + len(logbytes)
-        self.last_growth_t = now
-        changed = self.ingest(self.decoder.decode(logbytes))
-        if changed:
-          HUB.publish("rows", changed)
-      self.delay = 0.2 if (size >= 0 and self.offset < size) else POLL_S
       session = CFG["tmux_session"]
       self.alive = (session in self.tmux) if session else (self.log_found and now - self.last_growth_t < 90)
-      caught_up = self.delay == POLL_S
+      alive, caught_up = self.alive, not self.catching_up()
     if caught_up:
       self.check_rules()
+    if not alive and CFG.get("auto_follow", True) and now - self._last_scan > 20:
+      self._last_scan = now
+      self.autofollow()
+
+  def session_for(self, log: str) -> str:
+    """Name of the tmux session whose processes write to this log ('' when unsure)."""
+    try:
+      panes_txt, _, ps_txt = run_text(SESSIONS, timeout=30).partition("@@PS@@")
+    except Exception:
+      return ""
+    panes, parent, hits = {}, {}, []
+    for line in panes_txt.splitlines():
+      p = line.rsplit(None, 1)
+      if len(p) == 2 and p[1].isdigit():
+        panes[int(p[1])] = p[0]
+    for line in ps_txt.splitlines():
+      p = line.split(None, 2)
+      if len(p) >= 2 and p[0].isdigit() and p[1].isdigit():
+        parent[int(p[0])] = int(p[1])
+        if len(p) == 3 and log in p[2]:
+          hits.append(int(p[0]))
+    for pid in hits:
+      for _ in range(40):
+        if pid in panes:
+          return panes[pid]
+        pid = parent.get(pid, 0)
+        if pid <= 1:
+          break
+    names = sorted(set(panes.values()))
+    return names[0] if len(names) == 1 else ""
+
+  def autofollow(self) -> None:
+    """The watched run is not alive. If a training log is being written right now, follow it:
+    a different log means a new run was started outside this app."""
+    try:
+      logs = discover()
+    except Exception:
+      return
+    now = self.remote_now or time.time()
+    live = [entry["path"] for entry in logs if now - entry["mtime"] < 60]
+    if not live:
+      return
+    cur = CFG["log_path"]
+    new = cur if cur in live else live[0]
+    session = self.session_for(new)
+    if new == cur:  # same log, but it is running in another tmux session than the one saved
+      if session != CFG["tmux_session"]:
+        with LOCK:
+          CFG["tmux_session"] = session
+          save_config()
+      return
+    with LOCK:
+      CFG["log_path"], CFG["tmux_session"] = new, session
+      forget_fired_iteration_alerts()
+      save_config()
+    emit("info", "Now watching a new run", new + (f" in tmux {session}" if session else ""), notify=True)
+    self.reset_training()
 
   def parse_head(self, head: str) -> int:
     section, size = None, -1
@@ -438,6 +590,8 @@ class Monitor(threading.Thread):
     for line in head.splitlines():
       if line.startswith("@@HOST@@"):
         self.host = line[8:].strip()
+      elif line.startswith("@@NOW@@"):
+        self.remote_now = int(line[7:].strip() or 0) if line[7:].strip().isdigit() else 0
       elif line.startswith("@@SIZE@@"):
         try:
           size = int(line[8:].strip())
@@ -469,7 +623,6 @@ class Monitor(threading.Thread):
         save_config()
         emit("info", "Watching a training log", CFG["log_path"])
     self.reset_training()
-    self.delay = 0.2
 
   def ingest(self, text: str) -> list[dict]:
     """Parse new log text into per-iteration rows. Returns the rows that changed."""
@@ -580,9 +733,9 @@ class Monitor(threading.Thread):
         "train": {"log_found": self.log_found, "alive": self.alive, "it": self.last_it, "total": self.total,
                   "eta": self.info.get("ETA", ""), "elapsed": self.info.get("Time elapsed", ""),
                   "last_row_t": self.last_row_t, "traceback": self.traceback, "nan": self.nan,
-                  "finished": self.finished(), "catching_up": self.delay < 1},
+                  "finished": self.finished(), "catching_up": self.catching_up()},
         "config": {k: CFG[k] for k in ("ssh", "project_dir", "log_path", "tmux_session", "download_dir",
-                                       "sync_paths", "launch")},
+                                       "sync_paths", "launch", "auto_follow")},
         "rules": CFG["rules"],
         "cwd": TERM.cwd,
         "now": time.time(),
@@ -866,9 +1019,9 @@ def train_start(session: str, log: str, command: str) -> None:
   with LOCK:
     CFG["launch"] = {"session": session, "log": log, "command": command.strip()}
     CFG["log_path"], CFG["tmux_session"] = log, session
+    forget_fired_iteration_alerts()
     save_config()
   MON.reset_training()
-  MON.wake.set()
 
 
 # ----------------------------------------------------------------------------- http
@@ -993,6 +1146,10 @@ class Handler(BaseHTTPRequestHandler):
               CFG[k] = b[k].strip()
           if isinstance(b.get("sync_paths"), list):
             CFG["sync_paths"] = [str(p).strip().strip("/\\") for p in b["sync_paths"] if str(p).strip()]
+          if isinstance(b.get("auto_follow"), bool):
+            CFG["auto_follow"] = b["auto_follow"]
+          if watch_changed:
+            forget_fired_iteration_alerts()
           save_config()
         if watch_changed:
           MON.reset_training()
@@ -1188,6 +1345,7 @@ def main() -> None:
     pass
   finally:
     MON.stop_tunnels()
+    MON.stop_follow()
     (DATA / "server.json").unlink(missing_ok=True)
 
 

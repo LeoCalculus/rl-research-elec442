@@ -185,10 +185,18 @@ def wheels_on_ground(env: ManagerBasedRlEnv, sensor_name: str) -> torch.Tensor:
 def height_tracking(
   env: ManagerBasedRlEnv, command_name: str, std: float, sensor_name: str
 ) -> torch.Tensor:
-  """exp(-(h - h_ref)^2 / std^2), paid only when all four tyres touch the ground."""
+  """exp(-(h - h_ref)^2 / std^2), scaled by the fraction of tyres touching the ground.
+
+  Not gated on all four tyres: they chatter while scrubbing in a skid-steer turn (even with
+  rigid legs), so an all-or-nothing gate paid no height reward there and the policy squatted
+  ~12 cm in every turn.
+  """
   command = _command(env, command_name)
   error = command.base_height - command.height.reference
-  return torch.exp(-torch.square(error) / std**2) * wheels_on_ground(env, sensor_name)
+  sensor: ContactSensor = env.scene[sensor_name]
+  assert sensor.data.found is not None
+  touching = (sensor.data.found > 0).float().mean(dim=-1)
+  return torch.exp(-torch.square(error) / std**2) * touching
 
 
 def foot_x_tracking(
@@ -225,13 +233,25 @@ def rise_with_ramp(env: ManagerBasedRlEnv, command_name: str) -> torch.Tensor:
   return torch.square(command.height_rate - command.height.reference_rate)
 
 
-def hip_nominal(
+def hip_deviation(
   env: ManagerBasedRlEnv, std: float, asset_cfg: SceneEntityCfg
 ) -> torch.Tensor:
-  """exp(-mean(q_hip^2) / std^2): bounded positive bonus near 0 rad without penalizing lean."""
+  """mean((q_hip / std)^2): unbounded penalty keeping all four hip swings vertical near 0 rad."""
   asset: Entity = env.scene[asset_cfg.name]
   q_hip = asset.data.joint_pos[:, asset_cfg.joint_ids]
-  return torch.exp(-torch.mean(torch.square(q_hip), dim=1) / std**2)
+  return torch.mean(torch.square(q_hip) / std**2, dim=1)
+
+
+def mirror_asymmetry(
+  env: ManagerBasedRlEnv,
+  right_cfg: SceneEntityCfg,
+  left_cfg: SceneEntityCfg,
+) -> torch.Tensor:
+  """sum((q_right + q_left)^2): enforce left-right leg symmetry (left_axis == -right_axis)."""
+  asset: Entity = env.scene[right_cfg.name]
+  q_right = asset.data.joint_pos[:, right_cfg.joint_ids]
+  q_left = asset.data.joint_pos[:, left_cfg.joint_ids]
+  return torch.sum(torch.square(q_right + q_left), dim=1)
 
 
 def stopped_symmetry(
@@ -240,12 +260,11 @@ def stopped_symmetry(
   right_cfg: SceneEntityCfg,
   left_cfg: SceneEntityCfg,
 ) -> torch.Tensor:
-  """sum((q_right + q_left)^2) while stopped: tidy stance for handover, free during turns."""
-  asset: Entity = env.scene[right_cfg.name]
-  q_right = asset.data.joint_pos[:, right_cfg.joint_ids]
-  q_left = asset.data.joint_pos[:, left_cfg.joint_ids]
-  asym = torch.sum(torch.square(q_right + q_left), dim=1)
-  return asym * _command(env, command_name).stopped.float()
+  """Extra sum((q_right + q_left)^2) while stopped so parked stance snaps cleanly symmetric."""
+  return (
+    mirror_asymmetry(env, right_cfg, left_cfg)
+    * _command(env, command_name).stopped.float()
+  )
 
 
 ##
@@ -309,7 +328,9 @@ class straight_wheel_slip:
     slip = center_vel[..., :2] - rolling
     touching = (sensor.data.found > 0).float()
     total_slip = torch.sum(touching * torch.sum(torch.square(slip), dim=-1), dim=1)
-    return total_slip * (~_command(env, command_name).turning).float()
+    cmd = _command(env, command_name)
+    # active only during straight driving: turning must scrub, and stopping may recenter legs
+    return total_slip * (~cmd.turning & ~cmd.stopped).float()
 
 
 def stopped_wheel_vel(
@@ -343,6 +364,48 @@ def undesired_ground_contact(
   sensor: ContactSensor = env.scene[sensor_name]
   assert sensor.data.found is not None
   return (sensor.data.found > 0).float().sum(dim=-1)
+
+
+def _action_term_slice(env: ManagerBasedRlEnv, action_name: str) -> slice:
+  """Locate the flat raw-action slice belonging to a named action term."""
+  offset = 0
+  for name, dim in zip(
+    env.action_manager.active_terms, env.action_manager.action_term_dim, strict=True
+  ):
+    if name == action_name:
+      return slice(offset, offset + dim)
+    offset += dim
+  raise KeyError(f"Action term '{action_name}' not found in ActionManager.")
+
+
+class term_action_rate_l2:
+  """Squared first difference |a_t - a_{t-1}|^2 scoped to one action term."""
+
+  def __init__(self, cfg: RewardTermCfg, env: ManagerBasedRlEnv):
+    self._slice = _action_term_slice(env, cfg.params["action_name"])
+
+  def __call__(self, env: ManagerBasedRlEnv, action_name: str) -> torch.Tensor:
+    del action_name
+    am = env.action_manager
+    diff = am.action[:, self._slice] - am.prev_action[:, self._slice]
+    return torch.sum(torch.square(diff), dim=1)
+
+
+class term_action_acc_l2:
+  """Squared second difference |a_t - 2*a_{t-1} + a_{t-2}|^2 to kill high-freq motor jitter."""
+
+  def __init__(self, cfg: RewardTermCfg, env: ManagerBasedRlEnv):
+    self._slice = _action_term_slice(env, cfg.params["action_name"])
+
+  def __call__(self, env: ManagerBasedRlEnv, action_name: str) -> torch.Tensor:
+    del action_name
+    am = env.action_manager
+    acc = (
+      am.action[:, self._slice]
+      - 2.0 * am.prev_action[:, self._slice]
+      + am.prev_prev_action[:, self._slice]
+    )
+    return torch.sum(torch.square(acc), dim=1)
 
 
 ##

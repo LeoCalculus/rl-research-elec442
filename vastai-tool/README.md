@@ -37,9 +37,13 @@ port forward in the command is kept open while connected.
 | Alerts | Iteration alerts, metric alerts (for example "Mean reward goes below 0"), and a history. Built-in alerts fire on a crash, NaN metrics, a stalled or finished run, and a lost connection. |
 | Remote files | Browse the remote, download files or folders, drop files in to upload, and upload only the project files that changed. |
 
-The app finds the newest training log on its own. Use "Change what to watch" to
-point it at another log or tmux session, and "Start a run" to launch training in
-a new tmux session with its output saved to a log.
+The app finds the newest training log on its own and streams it, so the page
+moves with every iteration. If the run it is watching is not running and another
+log starts growing (for example a run you started by hand in another tmux
+session), it switches to that run and says so in the alert history. Use "Change
+what to watch" to point it at another log or tmux session, or to turn the
+automatic switch off, and "Start a run" to launch training in a new tmux session
+with its output saved to a log.
 
 Alerts show as a toast, a sound and (after you press "Turn on notifications") a
 desktop notification. The browser tab has to stay open for those.

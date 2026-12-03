@@ -177,6 +177,7 @@ dialog h2 { font: 600 18px var(--display); margin-bottom: 4px; }
 dialog p { color: var(--ink2); margin-bottom: 12px; }
 dialog label { display: block; color: var(--ink2); font-size: 13px; margin: 10px 0 4px; }
 dialog .field { width: 100%; }
+dialog label.check { display: flex; align-items: center; gap: 8px; color: var(--ink); margin-top: 14px; }
 dialog textarea.field { min-height: 96px; resize: vertical; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .cands { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
@@ -281,6 +282,7 @@ dialog textarea.field { min-height: 96px; resize: vertical; }
   <div class="cands" id="wCands"></div>
   <label for="wTmux">tmux session running the training</label>
   <select class="field" id="wTmux"></select>
+  <label class="check"><input type="checkbox" id="wAuto"> Switch by itself when a different run starts and this one is not running</label>
   <div class="dlg-actions"><button class="btn" data-close>Cancel</button><button class="btn btn-main" id="wSave">Watch this</button></div>
 </dialog>
 
@@ -438,6 +440,18 @@ function renderRun() {
     connected && t.alive && cfg.tmux_session ? h("button", { class: "btn", onclick: stopRun }, "Stop run") : null,
     connected && !t.alive ? h("button", { class: "btn", onclick: openStart }, "Start a run") : null,
     connected ? h("button", { class: "btn", onclick: openWatch }, "Change what to watch") : null);
+  // Iterations now arrive about once a second. When only the numbers moved, update them in
+  // place so the track (and a hover or half-typed alert on it) is not rebuilt each time.
+  const sig = JSON.stringify([connected, t.it == null, t.total, t.alive, t.finished, t.traceback, t.nan, st.rules, cfg.log_path, cfg.tmux_session]);
+  if (sig === renderRun.sig && t.it != null && $("iterNum")) {
+    $("iterNum").textContent = String(t.it);
+    $("iterNum").parentNode.setAttribute("aria-label", `Iteration ${t.it} of ${t.total}`);
+    $("trackFill").style.width = Math.min(100, (t.it / Math.max(t.total || 1, 1)) * 100) + "%";
+    $("factEta").textContent = t.finished ? "done" : (t.eta || "–");
+    $("factElapsed").textContent = t.elapsed || "–";
+    return;
+  }
+  renderRun.sig = sig;
   if (!connected || t.it == null) {
     const msg = !connected ? "Paste the ssh command of your Vast instance above and connect. The app keeps retrying until the box answers."
       : !cfg.log_path ? "No training log is being watched yet. Choose a log file or start a run."
@@ -452,16 +466,16 @@ function renderRun() {
   const top = h("div", { class: "run-top" },
     h("div", null,
       h("div", { class: "pill " + pill[0] }, h("span", { "aria-hidden": "true" }, pill[1]), pill[2]),
-      h("div", { class: "iter", "aria-label": `Iteration ${t.it} of ${t.total}` }, String(t.it), h("small", null, "of " + t.total))),
+      h("div", { class: "iter", "aria-label": `Iteration ${t.it} of ${t.total}` }, h("span", { id: "iterNum" }, String(t.it)), h("small", null, "of " + t.total))),
     h("div", { class: "run-facts" },
-      fact("Time left", t.finished ? "done" : (t.eta || "–")),
-      fact("Elapsed", t.elapsed || "–"),
+      fact("Time left", t.finished ? "done" : (t.eta || "–"), "factEta"),
+      fact("Elapsed", t.elapsed || "–", "factElapsed"),
       fact("Last update", t.last_row_t ? ago(Date.now() / 1000 - t.last_row_t - clockSkew) : "–", "lastUpd")),
     actions);
 
   const total = Math.max(t.total || 1, 1);
   const track = h("div", { class: "track", id: "track", title: "Click to add an alert at that iteration" },
-    h("div", { class: "track-fill", style: `width:${Math.min(100, (t.it / total) * 100)}%` }));
+    h("div", { class: "track-fill", id: "trackFill", style: `width:${Math.min(100, (t.it / total) * 100)}%` }));
   const step = niceStep(total, 6);
   for (let v = 0; v <= total + 1e-9; v += step) track.append(h("div", { class: "tick", style: `left:${(v / total) * 100}%` }, h("span", null, String(Math.round(v)))));
   for (const r of st.rules) if (r.kind === "iter" && r.at <= total) {
@@ -475,9 +489,10 @@ function renderRun() {
   track.append(ghost);
   const snap = total >= 1000 ? 50 : total >= 200 ? 10 : 1;
   const at = (e) => { const b = track.getBoundingClientRect(); return Math.max(snap, Math.min(total, Math.round(((e.clientX - b.left) / b.width) * total / snap) * snap)); };
-  track.onpointermove = (e) => { const v = at(e); ghost.hidden = v <= t.it; ghost.style.left = (v / total) * 100 + "%"; ghost.firstChild.textContent = "Alert at " + v; };
+  const nowIt = () => S.state.train.it;  // read live: this track outlives the render that built it
+  track.onpointermove = (e) => { const v = at(e); ghost.hidden = v <= nowIt(); ghost.style.left = (v / total) * 100 + "%"; ghost.firstChild.textContent = "Alert at " + v; };
   track.onpointerleave = () => { ghost.hidden = true; };
-  track.onclick = (e) => { const v = at(e); if (v <= t.it) toast("warn", "Already past that point", `Training is at iteration ${t.it}.`); else addIterAlerts([v]); };
+  track.onclick = (e) => { const v = at(e); if (v <= nowIt()) toast("warn", "Already past that point", `Training is at iteration ${nowIt()}.`); else addIterAlerts([v]); };
 
   const form = h("form", { onsubmit: (e) => { e.preventDefault(); const inp = e.target.querySelector("input"); const vals = inp.value.split(/[\s,]+/).map(Number).filter((n) => n > 0); if (vals.length) { addIterAlerts(vals); inp.value = ""; } } },
     h("label", { for: "alertAt" }, "Alert me at iteration"),
@@ -715,7 +730,7 @@ function openWatch() {
   const cfg = S.state.config, c = S.state.conn;
   $("wLog").value = cfg.log_path; $("wCands").replaceChildren();
   $("wTmux").replaceChildren(h("option", { value: "" }, "None (judge by whether the log is growing)"), ...[...new Set([...c.tmux, cfg.tmux_session].filter(Boolean))].map((t) => h("option", { value: t }, t)));
-  $("wTmux").value = cfg.tmux_session; $("watchDlg").showModal();
+  $("wTmux").value = cfg.tmux_session; $("wAuto").checked = cfg.auto_follow !== false; $("watchDlg").showModal();
 }
 $("wFind").onclick = async () => {
   $("wCands").replaceChildren(h("span", { class: "muted" }, "Searching the remote…"));
@@ -724,7 +739,7 @@ $("wFind").onclick = async () => {
     $("wCands").replaceChildren(...(res.logs.length ? res.logs.map((l) => h("button", { type: "button", class: "btn mono", onclick: () => { $("wLog").value = l.path; } }, `${l.path}   (${size(l.size)}, ${ago(Date.now() / 1000 - l.mtime)})`)) : [h("span", { class: "muted" }, "No training logs found under /workspace or /root. Type the path instead.")]));
   } catch (err) { $("wCands").replaceChildren(h("span", { class: "muted" }, err.message)); }
 };
-$("wSave").onclick = () => act(api("/api/config", { log_path: $("wLog").value, tmux_session: $("wTmux").value })).then(() => $("watchDlg").close());
+$("wSave").onclick = () => act(api("/api/config", { log_path: $("wLog").value, tmux_session: $("wTmux").value, auto_follow: $("wAuto").checked })).then(() => $("watchDlg").close());
 function openStart() { const l = S.state.config.launch; $("sSession").value = l.session; $("sLog").value = l.log; $("sCmd").value = l.command; $("startDlg").showModal(); }
 $("sGo").onclick = async () => {
   $("sGo").disabled = true;

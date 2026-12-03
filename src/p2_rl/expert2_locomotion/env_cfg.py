@@ -142,7 +142,7 @@ def p2_locomotion_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   commands = {
     COMMAND_NAME: LocomotionCommandCfg(
       entity_name="robot",
-      resampling_time_range=(3.0, 6.0), # resample targets every 3-6 s
+      resampling_time_range=(2.5, 4.5), # 2-3 transitions per 10 s episode (move -> stop -> move)
       height_range=(0.25, STAND_HEIGHT), # four-leg driving band (never lays prone)
       height_ramp_speed=0.15,
       low_height_prob=0.15,
@@ -158,7 +158,8 @@ def p2_locomotion_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
       ang_accel=1.5,
       ang_decel=3.0,
       ang_still_prob=0.25,
-      full_stop_prob=0.15, # joint v*=0, w*=0 draws for sudden stop & handover
+      full_stop_prob=0.15,      # stop prob on episode start or when already stopped
+      post_move_stop_prob=0.55, # after motion, 55% chance to practice sudden stop & settle
     )
   }
 
@@ -338,8 +339,8 @@ def p2_locomotion_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     # --- Height, posture, and leg geometry (positive) ---
     "height_tracking": RewardTermCfg(
       func=mdp.height_tracking,
-      weight=2.0, # track h_ref across [0.25, 0.45] m while all 4 wheels touch ground
-      params={"command_name": COMMAND_NAME, "std": 0.08, "sensor_name": tyres.name},
+      weight=2.0, # track h_ref tightly across [0.25, 0.45] m, scaled by share of wheels on ground
+      params={"command_name": COMMAND_NAME, "std": 0.05, "sensor_name": tyres.name},
     ),
     "upright": RewardTermCfg(
       func=velocity_mdp.upright,
@@ -356,11 +357,6 @@ def p2_locomotion_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
         "front_cfg": front_feet,
         "rear_cfg": rear_feet,
       },
-    ),
-    "hip_nominal": RewardTermCfg(
-      func=mdp.hip_nominal,
-      weight=0.5, # bounded positive pull toward 0 rad; never penalizes leaning in turns
-      params={"std": 0.15, "asset_cfg": hips},
     ),
     "wheels_on_ground": RewardTermCfg(
       func=mdp.wheels_on_ground,
@@ -411,9 +407,26 @@ def p2_locomotion_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
       weight=-0.1, # protect M3508 motors above continuous 3.0 N*m rating
       params={"limit": M3508_CONTINUOUS_TORQUE, "asset_cfg": wheel_motors},
     ),
+    "hip_deviation": RewardTermCfg(
+      func=mdp.hip_deviation,
+      weight=-1.0, # unbounded penalty keeps hips vertical (~0 rad) so legs never splay open
+      params={"std": 0.06, "asset_cfg": hips},
+    ),
+    "symmetry": RewardTermCfg(
+      func=mdp.mirror_asymmetry,
+      weight=-1.5, # keep left/right legs matched during straight driving and turns
+      params={
+        "right_cfg": SceneEntityCfg(
+          "robot", joint_names=RIGHT_LEG_JOINTS, preserve_order=True
+        ),
+        "left_cfg": SceneEntityCfg(
+          "robot", joint_names=LEFT_LEG_JOINTS, preserve_order=True
+        ),
+      },
+    ),
     "stopped_symmetry": RewardTermCfg(
       func=mdp.stopped_symmetry,
-      weight=-0.5, # tidy left-right stance only when parked; 0 during motion/turns
+      weight=-2.5, # extra symmetry weight when parked (total -4.0) for clean Expert 3 handover
       params={
         "command_name": COMMAND_NAME,
         "right_cfg": SceneEntityCfg(
@@ -444,13 +457,24 @@ def p2_locomotion_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
       func=mdp.ang_vel_xy_l2,
       weight=-0.05, # damp roll/pitch rocking only; never fights yaw turning
     ),
-    "action_rate": RewardTermCfg(
-      func=envs_mdp.action_rate_l2,
-      weight=-0.05, # penalize frame-to-frame policy jitter
+    "leg_action_rate": RewardTermCfg(
+      func=mdp.term_action_rate_l2,
+      weight=-0.25, # firm leg/hip damping (like old hinge_rate) prevents turn oscillation
+      params={"action_name": "leg_pos"},
+    ),
+    "leg_action_acc": RewardTermCfg(
+      func=mdp.term_action_acc_l2,
+      weight=-0.05, # 2nd-order smoothness kills high-frequency hip/leg motor jitter
+      params={"action_name": "leg_pos"},
+    ),
+    "wheel_action_rate": RewardTermCfg(
+      func=mdp.term_action_rate_l2,
+      weight=-0.05, # mild smoothing on wheel speed targets so braking stays responsive
+      params={"action_name": "wheel_vel"},
     ),
     "joint_vel": RewardTermCfg(
       func=envs_mdp.joint_vel_l2,
-      weight=-1e-3, # damp unnecessary leg speed
+      weight=-2e-3, # damp unnecessary leg/hip speed and buzz
       params={"asset_cfg": legs},
     ),
     "joint_acc": RewardTermCfg(
