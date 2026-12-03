@@ -203,4 +203,22 @@ actor_terms = {
 
 Expert 4: Same as expert 3
 
+## Framework for statemachine
+
+A0 statemachine - only depends on user input:
+
+* user input up/down key → expert 1
+* user input not only up/down key also wasd and p(stop) which control the linear / revolute motion → expert 2
+* user press key v request transform to kneeling stand → expert 3
+* user press key h request transform back to four feet → expert 4
+
+
+Updated statemachine diagram: pic/key_control.png
+
+Before the experts come in, we first build the model with initial states in p2_constants.py, also implement the joint control since RL is the host for it and only output the desired joint variables at 50Hz (the physics at 500Hz). The experts need the actors values filled in, as we define and write in the actors as above said.
+
+Complete state machine control see: statemachine_breif.drawio
+
+
+
 
