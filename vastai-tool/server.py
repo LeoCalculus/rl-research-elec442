@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Vast remote: a local web app that drives a Vast.ai box through the system ssh client.
 
-Run:  python vastai-tool/server.py        (then open http://127.0.0.1:8765)
+Run:  python3 vastai-tool/server.py       (then open http://127.0.0.1:8765)
+      (on Windows the command is `python`; start.sh and start.bat do the same)
 Standard library only. Everything the browser or the vt.py CLI does goes through
 this process, so a person and an AI agent share one console, one set of alerts
 and one view of the training run.
@@ -22,6 +23,7 @@ import re
 import secrets
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -38,6 +40,8 @@ TOOL = Path(__file__).resolve().parent
 REPO = TOOL.parent
 DATA = TOOL / "data"
 STATIC = TOOL / "static"
+WINDOWS = os.name == "nt"
+PY = "python" if WINDOWS else "python3"  # how the interpreter is usually called here
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 POLL_S = 4.0
 TOKEN = secrets.token_urlsafe(24)
@@ -71,7 +75,7 @@ def load_config() -> dict:
 
 
 def save_config() -> None:
-  DATA.mkdir(exist_ok=True)
+  DATA.mkdir(mode=0o700, exist_ok=True)
   tmp = DATA / "config.json.tmp"
   tmp.write_text(json.dumps(CFG, indent=2), encoding="utf-8")
   tmp.replace(DATA / "config.json")
@@ -142,7 +146,8 @@ class SshTarget:
 
   def __init__(self, command: str):
     self.command = command.strip()
-    toks = shlex.split(self.command.replace("\\", "\\\\"))
+    # Windows key paths are full of backslashes; on Linux a backslash is a normal shell escape.
+    toks = shlex.split(self.command.replace("\\", "\\\\") if WINDOWS else self.command)
     if toks and toks[0].lower() in ("ssh", "ssh.exe"):
       toks = toks[1:]
     self.opts: list[str] = []
@@ -161,6 +166,8 @@ class SshTarget:
           if flag == "-L":
             self.forwards.append(val)
           elif flag in KEEP_FLAGS:
+            if flag in ("-i", "-F"):  # no shell runs this, so expand ~ ourselves
+              val = os.path.expanduser(val)
             self.opts += [flag, val]
             if flag == "-p":
               self.port = val
@@ -174,7 +181,8 @@ class SshTarget:
       raise ValueError("No host found. Paste the full command, for example: ssh -p 12345 root@1.2.3.4")
     self.exe = shutil.which("ssh")
     if not self.exe:
-      raise ValueError("The OpenSSH client (ssh) is not installed or not on PATH.")
+      raise ValueError("The OpenSSH client (ssh) is not installed or not on PATH."
+                       + ("" if WINDOWS else " On Ubuntu: sudo apt install openssh-client"))
     self.label = f"{self.dest}:{self.port}"
 
   def base(self) -> list[str]:
@@ -922,7 +930,7 @@ class Handler(BaseHTTPRequestHandler):
     q = parse_qs(u.query)
     try:
       if u.path in ("/", "/index.html"):
-        html = (STATIC / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", TOKEN)
+        html = (STATIC / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", TOKEN).replace("__PY__", PY)
         data = html.encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -1107,7 +1115,9 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
   daemon_threads = True
-  allow_reuse_address = False
+  # Linux needs this to restart straight away (old connections linger in TIME_WAIT);
+  # on Windows the same flag would let a second copy grab the port, so it stays off there.
+  allow_reuse_address = not WINDOWS
 
 
 MON = Monitor()
@@ -1124,18 +1134,33 @@ def already_running() -> dict | None:
     return None
 
 
+def open_browser(url: str) -> None:
+  """Open the page, except in a Linux session with no desktop (ssh, tty), where
+  webbrowser would start a text browser and take over the terminal."""
+  if sys.platform.startswith("linux") and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+    return
+  try:
+    webbrowser.open(url)
+  except Exception:
+    pass
+
+
+def _stop(signum, frame) -> None:
+  raise KeyboardInterrupt
+
+
 def main() -> None:
   ap = argparse.ArgumentParser(description="Vast remote: local control panel for a Vast.ai training box.")
   ap.add_argument("--port", type=int, default=8765)
   ap.add_argument("--no-browser", action="store_true", help="do not open the browser")
   args = ap.parse_args()
-  DATA.mkdir(exist_ok=True)
+  DATA.mkdir(mode=0o700, exist_ok=True)
   running = already_running()
   if running:
     url = f"http://127.0.0.1:{running['port']}/"
     print(f"Vast remote is already running at {url}")
     if not args.no_browser:
-      webbrowser.open(url)
+      open_browser(url)
     return
   try:
     httpd = Server(("127.0.0.1", args.port), Handler)
@@ -1143,6 +1168,10 @@ def main() -> None:
     sys.exit(f"Port {args.port} is busy ({exc}). Pick another with --port.")
   (DATA / "server.json").write_text(json.dumps({"port": args.port, "token": TOKEN, "pid": os.getpid()}),
                                     encoding="utf-8")
+  # Closing the terminal (SIGHUP) or `kill` (SIGTERM) should clean up like Ctrl+C does.
+  for name in ("SIGTERM", "SIGHUP"):
+    if hasattr(signal, name):
+      signal.signal(getattr(signal, name), _stop)
   MON.start()
   if CFG["ssh"]:
     try:
@@ -1152,7 +1181,7 @@ def main() -> None:
   url = f"http://127.0.0.1:{args.port}/"
   print(f"Vast remote is running at {url}   (Ctrl+C to stop)")
   if not args.no_browser:
-    webbrowser.open(url)
+    open_browser(url)
   try:
     httpd.serve_forever()
   except KeyboardInterrupt:

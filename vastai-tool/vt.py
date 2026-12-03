@@ -4,16 +4,19 @@
 Made for AI agents (and for scripts): everything done here shows up live in the
 browser, in the same console and alert list the human is looking at.
 
-  python vastai-tool/vt.py status
-  python vastai-tool/vt.py run "nvidia-smi"
-  python vastai-tool/vt.py wait --iter 2000
-  python vastai-tool/vt.py --help
+  python3 vastai-tool/vt.py status
+  python3 vastai-tool/vt.py run "nvidia-smi"
+  python3 vastai-tool/vt.py wait --iter 2000
+  python3 vastai-tool/vt.py --help
+
+(on Windows the command is `python`)
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -22,13 +25,14 @@ import urllib.request
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parent / "data"
+START = ("python" if os.name == "nt" else "python3") + " vastai-tool/server.py"
 
 
 def server() -> dict:
   try:
     return json.loads((DATA / "server.json").read_text(encoding="utf-8"))
   except (OSError, ValueError):
-    sys.exit("Vast remote is not running. Start it first:  python vastai-tool/server.py")
+    sys.exit(f"Vast remote is not running. Start it first:  {START}")
 
 
 def call(path: str, body: dict | None = None, timeout: float = 60):
@@ -48,7 +52,7 @@ def call(path: str, body: dict | None = None, timeout: float = 60):
       msg = str(exc)
     sys.exit(f"error: {msg}")
   except urllib.error.URLError as exc:
-    sys.exit(f"Vast remote is not reachable ({exc.reason}). Start it:  python vastai-tool/server.py")
+    sys.exit(f"Vast remote is not reachable ({exc.reason}). Start it:  {START}")
 
 
 def fmt(v) -> str:
@@ -266,7 +270,7 @@ def main() -> None:
   p = sub.add_parser("ls", help="list a remote folder")
   p.add_argument("path")
   p.set_defaults(fn=cmd_ls)
-  p = sub.add_parser("download", help="copy a remote file or folder to this PC")
+  p = sub.add_parser("download", help="copy a remote file or folder to this computer")
   p.add_argument("remote")
   p.add_argument("local_dir", help="local folder; relative paths start at the repo root")
   p.add_argument("--rename", help="save a file under this name")

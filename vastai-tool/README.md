@@ -4,16 +4,24 @@ A small local control panel for a Vast.ai training box. Paste the `ssh` command
 from Vast, and the page connects, follows the training log live, raises alerts at
 the iterations you pick, and lets you run commands and move files.
 
-It needs only Python 3.10+ and the `ssh` client that ships with Windows. Your ssh
-key must already work for the instance (the app never asks for a password).
+It runs on Ubuntu (and other Linux) and on Windows. It needs only Python 3.10+
+and the OpenSSH client: `sudo apt install openssh-client` on Ubuntu if `ssh` is
+missing, already included with Windows. Your ssh key must already work for the
+instance (the app never asks for a password or a key passphrase, so a key with a
+passphrase has to be loaded in your ssh agent first, with `ssh-add`).
 
 ## Start it
 
-```
-python vastai-tool/server.py
-```
+| | Command | Shortcut |
+|---|---|---|
+| Ubuntu | `python3 vastai-tool/server.py` | `./vastai-tool/start.sh` |
+| Windows | `python vastai-tool/server.py` | double-click `start.bat` |
 
-or double-click `start.bat`. The page opens at http://127.0.0.1:8765. Paste the
+The examples below use `python3`; on Windows type `python` instead. On Ubuntu
+`./vastai-tool/vt.py ...` also works.
+
+The page opens at http://127.0.0.1:8765 (over ssh or on a machine with no desktop
+the address is only printed; add `--no-browser` to never open it). Paste the
 ssh command (for example `ssh -p 7583 root@66.51.159.227 -L 8080:localhost:8080`)
 and press Connect. The app keeps retrying until the box answers, remembers the
 command for next time, and reconnects by itself if the link drops. Any `-L`
@@ -43,29 +51,31 @@ same console and alert list the human is watching. Actions are labelled with
 `--who` (default `ai`).
 
 ```
-python vastai-tool/vt.py status                       # connection and training state
-python vastai-tool/vt.py --who Claude run "nvidia-smi"   # run on the remote, prints output
-python vastai-tool/vt.py metrics --every 100          # metric table; --list shows every metric
-python vastai-tool/vt.py wait --iter 2000             # block until reached (exit 0), run ended (2), timeout (3)
-python vastai-tool/vt.py alert add 1000 2000 2500     # iteration alerts
-python vastai-tool/vt.py alert metric "Mean reward" "<" 0
-python vastai-tool/vt.py say "Checked iteration 2000, all healthy."
-python vastai-tool/vt.py sync --dry                   # which project files differ from the remote
-python vastai-tool/vt.py download /workspace/p2/logs/.../model_2999.pt src/p2_rl/expert1_prone_stand/checkpoint
-python vastai-tool/vt.py --help
+python3 vastai-tool/vt.py status                       # connection and training state
+python3 vastai-tool/vt.py --who Claude run "nvidia-smi"   # run on the remote, prints output
+python3 vastai-tool/vt.py metrics --every 100          # metric table; --list shows every metric
+python3 vastai-tool/vt.py wait --iter 2000             # block until reached (exit 0), run ended (2), timeout (3)
+python3 vastai-tool/vt.py alert add 1000 2000 2500     # iteration alerts
+python3 vastai-tool/vt.py alert metric "Mean reward" "<" 0
+python3 vastai-tool/vt.py say "Checked iteration 2000, all healthy."
+python3 vastai-tool/vt.py sync --dry                   # which project files differ from the remote
+python3 vastai-tool/vt.py download /workspace/p2/logs/.../model_2999.pt src/p2_rl/expert1_prone_stand/checkpoint
+python3 vastai-tool/vt.py --help
 ```
 
 Notes for agents: the working folder persists between `run` calls; there is no
 TTY, so avoid interactive programs; long commands can use `run --bg` and be read
-later with `out ID`. In Git Bash, prefix commands that pass remote paths with
-`MSYS_NO_PATHCONV=1`.
+later with `out ID`. In Git Bash on Windows, prefix commands that pass remote
+paths with `MSYS_NO_PATHCONV=1`.
 
 ## Good to know
 
 - The server listens on 127.0.0.1 only and every request needs a per-session
   token, so other machines and other websites cannot drive it.
 - State lives in `vastai-tool/data/` (ssh command, alerts, session token). It is
-  git-ignored.
+  git-ignored, and on Linux the folder is created readable by you only.
+- Ctrl+C, closing the terminal or `kill` all stop the app cleanly and close its
+  port forwards.
 - "Upload project changes" compares `src` and `pyproject.toml` with the remote
   project folder. Files whose text matches but whose line endings differ are
   listed and left unticked.

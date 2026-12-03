@@ -12,9 +12,9 @@
   --ink: #e9f0ea; --ink2: #a3bab8; --ink3: #7f9a9a;
   --you: #ecc04f; --ai: #b9a3ff; --series: #2fadc6;
   --good: #62d394; --warn: #ff8f45; --bad: #ff6a5c;
-  --display: "Bahnschrift", "DIN Alternate", "Segoe UI Variable Display", "Segoe UI", sans-serif;
-  --body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --mono: "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+  --display: "Bahnschrift", "DIN Alternate", "Segoe UI Variable Display", "Segoe UI", "Ubuntu Sans", "Ubuntu", system-ui, sans-serif;
+  --body: "Segoe UI Variable Text", "Segoe UI", "Ubuntu Sans", "Ubuntu", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, "Ubuntu Sans Mono", "Ubuntu Mono", "DejaVu Sans Mono", "Courier New", monospace;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -785,7 +785,7 @@ function connectStream() {
   on("chunk", appendChunk);
   on("cwd", (d) => { $("prompt").textContent = shortPath(d.cwd); $("prompt").title = d.cwd; });
   on("event", (ev) => { if (!S.events.some((x) => x.id === ev.id)) S.events.push(ev); renderEvents(); if (S.live) announce(ev); });
-  es.onerror = () => { $("connStatus").replaceChildren(h("span", null, h("i", { class: "dot bad" }), "The local app is not answering. Start it again with: python vastai-tool/server.py")); };
+  es.onerror = () => { $("connStatus").replaceChildren(h("span", null, h("i", { class: "dot bad" }), "The local app is not answering. Start it again with: __PY__ vastai-tool/server.py")); };
 }
 renderNotifBanner(); renderEvents(); renderCharts();
 connectStream();
