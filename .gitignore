@@ -1,2 +1,3 @@
 MUJOCO_LOG.TXT
 .vscode/
+src/p2_rl/distillation/data/*.npz

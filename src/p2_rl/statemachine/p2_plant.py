@@ -181,9 +181,7 @@ class P2Plant:
     joint_map = PRONE_JOINT_POS if pose == "prone" else STAND_JOINT_POS
     height = PRONE_HEIGHT if pose == "prone" else STAND_HEIGHT
 
-    self.data.qpos[:] = self.model.qpos0
-    self.data.qvel[:] = 0.0
-    self.data.ctrl[:] = 0.0
+    mujoco.mj_resetData(self.model, self.data)
     self.data.qpos[0:7] = [0.0, 0.0, height, 1.0, 0.0, 0.0, 0.0]
     for name, val in joint_map.items():
       jid = self.model.joint(name).id

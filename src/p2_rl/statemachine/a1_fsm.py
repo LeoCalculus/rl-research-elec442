@@ -42,8 +42,9 @@ class GoalRequest(Enum):
 class GuardThresholds:
   """Readiness thresholds checked by A1 before handing off between experts."""
 
-  # Standing height floors before leaving E1 or entering E3
-  drive_height_min: float = 0.41    # m: min height before E1 -> E2
+  # Standing height floors: E2 is trained across [0.25, 0.45] m; E3 starts at 0.45 m
+  drive_height_min: float = 0.26    # m: min height before E1 -> E2 (matches E2's 0.25 m band)
+  drive_lift_target: float = 0.28   # m: minimum lift target when pressing W/S/A/D from prone
   kneel_height_min: float = 0.42    # m: min height before E1/E2 -> E3
   landed_height_min: float = 0.38   # m: min height confirming E4 landed on 4 wheels
 
@@ -62,7 +63,8 @@ class GuardThresholds:
   yaw_rate_max: float = 0.15        # rad/s: max base yaw rate at rest
 
   # Dwell timers: guard must stay continuously true before switching
-  dwell_four_feet_s: float = 0.25   # s: settle time for E1 <-> E2 and post-E4
+  dwell_drive_s: float = 0.10       # s: snappy settle for E1 -> E2 at current height
+  dwell_four_feet_s: float = 0.25   # s: settle time for E2 -> E1 and post-E4
   dwell_kneel_s: float = 0.30       # s: settle time before entering E3
   dwell_brake_s: float = 0.20       # s: settle time after E3/E4 locks brakes
 
@@ -294,11 +296,14 @@ class A1StateMachine(A0StateMachine):
     act = self.active_expert
     g = self.guards
 
-    # 1. Currently in Expert 1 (prone <-> stand): rise to full stand before E2 or E3.
+    # 1. Currently in Expert 1 (prone <-> stand):
+    #    - For E2 (drive): hand off directly at current height once z >= 0.26 m!
+    #      Only lift to 0.28 m if still down in prone (< 0.26 m).
+    #    - For E3 (kneel): always rise to 0.45 m standing pose first.
     if act == ExpertId.E1_PRONE_STAND:
       if goal == GoalRequest.DRIVE:
         ok, info = self._is_standing_for_drive()
-        if self._advance_guard(ok, g.dwell_four_feet_s, dt):
+        if self._advance_guard(ok, g.dwell_drive_s, dt):
           self.posture = PostureMode.FOUR_FEET
           self._switch_to(ExpertId.E2_LOCOMOTION)
           self.pending_goal = GoalRequest.NONE
@@ -306,7 +311,8 @@ class A1StateMachine(A0StateMachine):
           self.guard_status = "SWITCHED E1 -> E2"
           return user_cmd
         self.guard_status = f"PREP E1->E2 ({info})"
-        return UserCommand(target_height=STAND_HEIGHT)
+        prep_h = max(user_cmd.target_height, g.drive_lift_target)
+        return UserCommand(target_height=prep_h)
 
       if goal == GoalRequest.KNEEL:
         ok, info = self._is_ready_for_kneel()

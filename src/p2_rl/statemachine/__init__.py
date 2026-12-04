@@ -11,6 +11,7 @@ from .experts import (
   KneelReferenceTable,
   LoadedExpert,
 )
+from .headless import HeadlessRunner, SensorNoiseState
 from .p2_plant import DECIMATION, JointControl, P2Plant, PHYSICS_DT, POLICY_DT, PROPRIO_DIM
 
 __all__ = [
@@ -24,6 +25,7 @@ __all__ = [
   "ExpertId",
   "GoalRequest",
   "GuardThresholds",
+  "HeadlessRunner",
   "JointControl",
   "KneelReferenceTable",
   "LoadedExpert",
@@ -32,5 +34,6 @@ __all__ = [
   "POLICY_DT",
   "PROPRIO_DIM",
   "PostureMode",
+  "SensorNoiseState",
   "UserCommand",
 ]

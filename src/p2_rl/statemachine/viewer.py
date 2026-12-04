@@ -21,9 +21,13 @@ import time
 import glfw
 import mujoco
 
+from p2_rl.distillation.student_controller import (
+  StudentController,
+  find_default_student_checkpoint,
+)
 from p2_rl.p2.p2_constants import PRONE_HEIGHT, STAND_HEIGHT
 
-from .a0_fsm import A0StateMachine, E1_HEIGHT_RANGE, E2_VEL_RANGE, E2_YAW_RANGE, UserCommand
+from .a0_fsm import A0StateMachine, E1_HEIGHT_RANGE, E2_VEL_RANGE, E2_YAW_RANGE, PostureMode, UserCommand
 from .a1_fsm import A1StateMachine, KNEEL_DRIVE_MAX_SPEED
 from .experts import DEFAULT_CHECKPOINTS, ExpertBank, ExpertId
 from .p2_plant import P2Plant, POLICY_DT
@@ -33,31 +37,36 @@ from .p2_plant import P2Plant, POLICY_DT
 # Continuous hold rates polled at 50 Hz (bypasses OS 500 ms key-repeat delay!)
 ##
 
-HEIGHT_RATE = 0.15  # m/s while holding Up / Down (matches E1_HEIGHT_RAMP exactly)
-VEL_RATE = 1.0      # m/s^2 while holding W / S (cruise speed latched; P stops)
-TURN_YAW_RATE = 1.2 # rad/s ONLY while holding A (+left) or D (-right); 0 on release
+HEIGHT_RATE = 0.15    # m/s while holding Up / Down (matches E1_HEIGHT_RAMP exactly)
+DRIVE_SPEED = 0.80    # m/s ONLY while holding W (+fwd) or S (-back); 0 on release
+TURN_YAW_RATE = 1.20  # rad/s ONLY while holding A (+left) or D (-right); 0 on release
+E2_MIN_LIFT_H = 0.28  # m: min clearance height when pressing WASD from prone (E2 >= 0.25 m)
 
 
 def _clamp(val: float, low: float, high: float) -> float:
   return max(low, min(high, val))
 
 
-def _print_controls(mode: str, experts: ExpertBank) -> None:
+def _print_controls(mode: str, experts: ExpertBank, student_ckpt: Path | None) -> None:
   tag = mode.upper()
-  mode_str = f"{tag} + 4 EXPERTS" if experts.any_loaded else f"{tag} PD-ONLY (no .pt loaded)"
+  if mode == "b":
+    mode_str = f"B (SINGLE STUDENT MLP: {student_ckpt.name if student_ckpt else 'N/A'})"
+  else:
+    mode_str = f"{tag} + 4 EXPERTS" if experts.any_loaded else f"{tag} PD-ONLY (no .pt loaded)"
   loaded = [eid.name for eid in ExpertId if experts.has_policy(eid)]
   print("=" * 74)
-  print(f"P2 State Machine GLFW Viewer | Mode: {mode_str}")
-  print(f"Loaded policies: {loaded if loaded else 'None (500 Hz PD standby hold)'}")
+  print(f"P2 Control Comparison GLFW Viewer | Mode: {mode_str}")
+  print(f"Loaded FSM experts: {loaded if loaded else 'None'}")
+  print(f"Student B ckpt    : {student_ckpt if student_ckpt and student_ckpt.exists() else 'Not found'}")
   print("-" * 74)
   print("Keyboard controls (all default MuJoCo render hotkeys are blocked):")
   print("  Up / Down  : smooth continuous height +-0.15 m/s           -> Expert 1")
-  print("  W / S      : forward / backward speed (latched, P stops)   -> Expert 2")
+  print("  W / S      : drive fwd / back ONLY while held (0 on rel)   -> Expert 2 / Kneel")
   print("  A / D      : turn left / right ONLY while held (0 on rel)  -> Expert 2")
   print("  P          : stop (v=0, w=0, symmetric hold)               -> Expert 2")
   print("  V          : transform four-feet -> kneeling stand         -> Expert 3")
   print("  H          : transform kneeling stand -> four-feet         -> Expert 4")
-  print("  M          : live toggle A0 (command-only) <-> A1 (guarded)")
+  print("  M          : live cycle controller A1 -> B (Student) -> A0")
   print("  R          : reset robot to initial lay (prone) pose")
   print("  Esc        : quit viewer")
   print("Mouse: Left-drag = orbit | Right-drag = pan | Scroll = zoom")
@@ -233,21 +242,46 @@ def run_viewer(
   mode: str = "a1",
   pose: str = "prone",
   checkpoints: dict[ExpertId, Path | str | None] | None = None,
+  student_ckpt: Path | None = None,
   device: str = "cpu",
 ) -> None:
   plant = P2Plant(visuals=True)
   experts = ExpertBank(checkpoints=checkpoints, device=device)
-  fsm_cls = A1StateMachine if mode == "a1" else A0StateMachine
-  fsm: A0StateMachine = fsm_cls(plant=plant, experts=experts)
-  ctrl = fsm.reset(pose=pose)
+
+  # Load Method B StudentController if requested or if a default checkpoint exists.
+  resolved_student = student_ckpt if student_ckpt is not None else find_default_student_checkpoint()
+  student: StudentController | None = None
+  if resolved_student.exists():
+    student = StudentController(plant=plant, ckpt_path=resolved_student, device=device)
+  elif mode == "b":
+    raise FileNotFoundError(
+      f"Mode B requested, but no student checkpoint found at {resolved_student}."
+    )
+
+  fsm_a0 = A0StateMachine(plant=plant, experts=experts)
+  fsm_a1 = A1StateMachine(plant=plant, experts=experts)
+
+  def _active_ctrl() -> A0StateMachine | StudentController:
+    if mode == "b":
+      assert student is not None
+      return student
+    return fsm_a1 if mode == "a1" else fsm_a0
+
+  def _window_title() -> str:
+    if mode == "b":
+      assert student is not None
+      return f"P2 Method B: Single Student MLP ({student.ckpt_path.name})"
+    return f"P2 {mode.upper()} State Machine ({'4 Experts' if experts.any_loaded else 'PD-Only'})"
+
+  active_ctrl = _active_ctrl()
+  ctrl = active_ctrl.reset(pose=pose)
 
   init_h = PRONE_HEIGHT if pose == "prone" else STAND_HEIGHT
   cmd = UserCommand(target_height=init_h)
   reset_requested = False
   toggle_mode_requested = False
 
-  title = f"P2 {mode.upper()} State Machine ({'4 Experts' if experts.any_loaded else 'PD-Only'})"
-  viewer = _P2GlfwViewer(plant.model, title=title)
+  viewer = _P2GlfwViewer(plant.model, title=_window_title())
   viewer.reset_camera_track((0.0, 0.0, init_h))
 
   def on_key(window, key: int, scancode: int, action: int, mods: int) -> None:
@@ -280,13 +314,13 @@ def run_viewer(
       reset_requested = True
 
   viewer.set_key_callback(on_key)
-  _print_controls(mode, experts)
+  _print_controls(mode, experts, resolved_student if student is not None else None)
 
   legend = (
-    "Up/Down: Height (E1) | WASD: Drive, P: Stop (E2) | "
-    "V: Kneel (E3) | H: Four-Feet (E4) | M: A0/A1 | R: Reset | Esc: Quit"
+    "Up/Down: Height | WASD: Drive, P: Stop | V: Kneel | H: Four-Feet | "
+    "M: A1/B/A0 | R: Reset | Esc: Quit"
   )
-  last_expert = fsm.active_expert
+  last_expert = active_ctrl.active_expert if isinstance(active_ctrl, A0StateMachine) else None
   tick = 0
 
   try:
@@ -295,43 +329,57 @@ def run_viewer(
 
       if toggle_mode_requested:
         toggle_mode_requested = False
-        mode = "a0" if mode == "a1" else "a1"
-        new_fsm: A0StateMachine = (
-          A1StateMachine(plant=plant, experts=experts)
-          if mode == "a1"
-          else A0StateMachine(plant=plant, experts=experts)
-        )
-        _sync_fsm_state(fsm, new_fsm)
-        fsm = new_fsm
-        glfw.set_window_title(
-          viewer.window,
-          f"P2 {mode.upper()} State Machine ({'4 Experts' if experts.any_loaded else 'PD-Only'})",
-        )
-        print(f"\n[MODE] Switched live to {mode.upper()} ({'Guarded' if mode == 'a1' else 'Command-Only'})")
+        prev_ctrl = active_ctrl
+        cycle = ("a1", "b", "a0") if student is not None else ("a1", "a0")
+        mode = cycle[(cycle.index(mode) + 1) % len(cycle)]
+        active_ctrl = _active_ctrl()
+
+        if isinstance(active_ctrl, StudentController):
+          posture_val = 1.0 if prev_ctrl.posture == PostureMode.KNEEL_STAND else 0.0
+          active_ctrl.sync_from_plant(target_posture=posture_val)
+          last_expert = None
+        elif isinstance(prev_ctrl, A0StateMachine):
+          _sync_fsm_state(prev_ctrl, active_ctrl)
+          last_expert = active_ctrl.active_expert
+        else:
+          # Returning from Student B to A0/A1: anchor buffers to current plant pose cleanly.
+          active_ctrl.buffers.reset(plant)
+          active_ctrl.posture = prev_ctrl.posture
+          active_ctrl.active_expert = (
+            ExpertId.E3_FOUR_TO_STAND
+            if prev_ctrl.posture == PostureMode.KNEEL_STAND
+            else ExpertId.E1_PRONE_STAND
+          )
+          active_ctrl.phase = active_ctrl.kneel_ref.duration if prev_ctrl.posture == PostureMode.KNEEL_STAND else 0.0
+          active_ctrl.transform_braked = plant.braked
+          last_expert = active_ctrl.active_expert
+
+        glfw.set_window_title(viewer.window, _window_title())
+        print(f"\n[MODE] Switched live to {mode.upper()} ({_window_title()})")
 
       if reset_requested:
         reset_requested = False
-        ctrl = fsm.reset(pose=pose)
+        ctrl = active_ctrl.reset(pose=pose)
         cmd = UserCommand(target_height=init_h)
-        last_expert = fsm.active_expert
+        last_expert = active_ctrl.active_expert if isinstance(active_ctrl, A0StateMachine) else None
         viewer.reset_camera_track((0.0, 0.0, init_h))
-        print(f"\n[RESET] Robot restored to {pose} pose (mode={mode.upper()}, active={fsm.active_expert.name})")
+        print(f"\n[RESET] Robot restored to {pose} pose (mode={mode.upper()})")
 
       # Poll continuous keys every 50 Hz tick (zero OS key-repeat delay or stutter).
-      is_a1 = isinstance(fsm, A1StateMachine)
-      in_a1_kneel = is_a1 and fsm.active_expert == ExpertId.E3_FOUR_TO_STAND
+      is_a1 = isinstance(active_ctrl, A1StateMachine)
+      is_b = isinstance(active_ctrl, StudentController)
+      in_a1_kneel = is_a1 and active_ctrl.active_expert == ExpertId.E3_FOUR_TO_STAND
+      in_b_kneel = is_b and active_ctrl.target_posture >= 0.5
       e3_ready_to_roll = (
         in_a1_kneel
-        and fsm.phase >= fsm.kneel_ref.duration - 1e-4
+        and active_ctrl.phase >= active_ctrl.kneel_ref.duration - 1e-4
         and plant.braked
       )
       e4_descending = (
         is_a1
-        and fsm.active_expert == ExpertId.E4_STAND_TO_FOUR
-        and (fsm.phase > 1e-4 or not plant.braked)
+        and active_ctrl.active_expert == ExpertId.E4_STAND_TO_FOUR
+        and (active_ctrl.phase > 1e-4 or not plant.braked)
       )
-      vel_bounds = (-KNEEL_DRIVE_MAX_SPEED, KNEEL_DRIVE_MAX_SPEED) if in_a1_kneel else E2_VEL_RANGE
-      vel_rate = 0.5 if in_a1_kneel else VEL_RATE
 
       if viewer.is_key_down(glfw.KEY_UP):
         if not (in_a1_kneel or e4_descending):
@@ -341,28 +389,34 @@ def run_viewer(
         if not (in_a1_kneel or e4_descending):
           cmd.target_height = _clamp(cmd.target_height - HEIGHT_RATE * POLICY_DT, *E1_HEIGHT_RANGE)
         cmd.height_input = True
-      if viewer.is_key_down(glfw.KEY_W):
-        if (not in_a1_kneel and not e4_descending) or e3_ready_to_roll:
-          cmd.forward_vel = _clamp(cmd.forward_vel + vel_rate * POLICY_DT, *vel_bounds)
-          if cmd.target_height < 0.25:
-            cmd.target_height = STAND_HEIGHT
-      if viewer.is_key_down(glfw.KEY_S):
-        if (not in_a1_kneel and not e4_descending) or e3_ready_to_roll:
-          cmd.forward_vel = _clamp(cmd.forward_vel - vel_rate * POLICY_DT, *vel_bounds)
-          if cmd.target_height < 0.25:
-            cmd.target_height = STAND_HEIGHT
+
+      # Momentary throttle: forward_vel is active ONLY while holding W or S (0 on release).
+      w_down = viewer.is_key_down(glfw.KEY_W)
+      s_down = viewer.is_key_down(glfw.KEY_S)
+      drive_spd = KNEEL_DRIVE_MAX_SPEED if (in_a1_kneel or in_b_kneel) else DRIVE_SPEED
+      can_throttle = (not in_a1_kneel and not e4_descending) or e3_ready_to_roll
+      if w_down and not s_down and can_throttle:
+        cmd.forward_vel = _clamp(drive_spd, *E2_VEL_RANGE)
+        if not (in_a1_kneel or in_b_kneel) and cmd.target_height < E2_MIN_LIFT_H:
+          cmd.target_height = E2_MIN_LIFT_H
+      elif s_down and not w_down and can_throttle:
+        cmd.forward_vel = _clamp(-drive_spd, *E2_VEL_RANGE)
+        if not (in_a1_kneel or in_b_kneel) and cmd.target_height < E2_MIN_LIFT_H:
+          cmd.target_height = E2_MIN_LIFT_H
+      else:
+        cmd.forward_vel = 0.0
 
       # Momentary steering: yaw_rate is active ONLY while holding A or D (0 on release).
       a_down = viewer.is_key_down(glfw.KEY_A)
       d_down = viewer.is_key_down(glfw.KEY_D)
       if a_down and not d_down:
         cmd.yaw_rate = _clamp(TURN_YAW_RATE, *E2_YAW_RANGE)
-        if cmd.target_height < 0.25:
-          cmd.target_height = STAND_HEIGHT
+        if not (in_a1_kneel or in_b_kneel) and cmd.target_height < E2_MIN_LIFT_H:
+          cmd.target_height = E2_MIN_LIFT_H
       elif d_down and not a_down:
         cmd.yaw_rate = _clamp(-TURN_YAW_RATE, *E2_YAW_RANGE)
-        if cmd.target_height < 0.25:
-          cmd.target_height = STAND_HEIGHT
+        if not (in_a1_kneel or in_b_kneel) and cmd.target_height < E2_MIN_LIFT_H:
+          cmd.target_height = E2_MIN_LIFT_H
       else:
         cmd.yaw_rate = 0.0
 
@@ -381,52 +435,62 @@ def run_viewer(
       cmd.request_kneel = False
       cmd.request_four_feet = False
 
-      # 1. Run 50 Hz state machine -> update 4 actor buffers -> infer active expert.
-      ctrl = fsm.step(step_cmd, dt=POLICY_DT)
+      # 1. Run 50 Hz controller (A0 / A1 FSM or single Student B MLP) -> JointControl.
+      ctrl = active_ctrl.step(step_cmd, dt=POLICY_DT)
 
       # 2. Run 10 x 500 Hz explicit PD physics steps (20 ms total).
       plant.step_50hz(ctrl)
 
       # 3. Render 3D scene + live HUD overlay (completely free of MuJoCo key conflicts).
       pos = plant.data.qpos[0:3]
-      guard_line = (
-        fsm.guard_status
-        if isinstance(fsm, A1StateMachine)
-        else "NONE (command-only)"
-      )
-      ctrl_label = f"{mode.upper()} ({'Guarded' if mode == 'a1' else 'Cmd-Only'})"
+      if isinstance(active_ctrl, StudentController):
+        ctrl_label = f"B (Single Student MLP) | {active_ctrl.ckpt_path.name}"
+        active_name = "SINGLE_POLICY (no FSM)"
+        guard_line = f"LEARNED (p_brk={active_ctrl.last_brake_prob:.2f})"
+        phase_line = "N/A (phase-free)"
+      else:
+        ctrl_label = f"{mode.upper()} ({'Guarded' if mode == 'a1' else 'Cmd-Only'}) | {'4 Experts' if experts.any_loaded else 'PD-Only'}"
+        active_name = active_ctrl.active_expert.name
+        guard_line = (
+          active_ctrl.guard_status
+          if isinstance(active_ctrl, A1StateMachine)
+          else "NONE (command-only)"
+        )
+        phase_line = f"{active_ctrl.phase:5.2f} / {active_ctrl.kneel_ref.duration:.2f} s"
+
       hud_left = (
-        "Controller\nActive Expert\nGuard Status\nPosture\nHeight / Speed\n"
+        "Controller\nActive Policy\nGuard Status\nPosture\nHeight / Speed\n"
         "Tilt / Roll / Hip\nRH-17 Brakes\nTransform Phase\nCmd (h*, v*, w*)"
       )
       hud_right = (
-        f"{ctrl_label} | {'4 Experts' if experts.any_loaded else 'PD-Only'}\n"
-        f"{fsm.active_expert.name}\n"
+        f"{ctrl_label}\n"
+        f"{active_name}\n"
         f"{guard_line}\n"
-        f"{fsm.posture.value}\n"
+        f"{active_ctrl.posture.value}\n"
         f"{plant.base_height:.3f} m / {plant.forward_speed:+.2f} m/s\n"
         f"{plant.tilt_deg:5.1f} / {plant.roll_deg:+5.2f} / {plant.max_hip_deg:4.1f} deg\n"
         f"{'LOCKED' if plant.braked else 'OPEN'}\n"
-        f"{fsm.phase:5.2f} / {fsm.kneel_ref.duration:.2f} s\n"
+        f"{phase_line}\n"
         f"{step_cmd.target_height:.2f} m, {step_cmd.forward_vel:+.2f}, {step_cmd.yaw_rate:+.2f}"
       )
       viewer.render(plant.data, (float(pos[0]), float(pos[1]), float(pos[2])), hud_left, hud_right, legend)
 
-      # 4. Log switches immediately and compact telemetry at 2 Hz in terminal.
-      if fsm.active_expert != last_expert:
+      # 4. Log FSM switches immediately and compact telemetry at 2 Hz in terminal.
+      if isinstance(active_ctrl, A0StateMachine) and active_ctrl.active_expert != last_expert:
+        prev_name = last_expert.name if last_expert is not None else "NONE"
         print(
-          f"\n[{mode.upper()} SWITCH] {last_expert.name} -> {fsm.active_expert.name} "
-          f"| posture={fsm.posture.value} | guard={guard_line}"
+          f"\n[{mode.upper()} SWITCH] {prev_name} -> {active_ctrl.active_expert.name} "
+          f"| posture={active_ctrl.posture.value} | guard={guard_line}"
         )
-        last_expert = fsm.active_expert
+        last_expert = active_ctrl.active_expert
 
       tick += 1
       if tick % 25 == 0:
         print(
-          f"\r[t={plant.data.time:6.2f}s] {mode.upper()} active={fsm.active_expert.name:<16s} "
+          f"\r[t={plant.data.time:6.2f}s] {mode.upper()} {active_name:<22s} "
           f"| z={plant.base_height:.3f}m | v={plant.forward_speed:+.2f}m/s "
           f"| hip={plant.max_hip_deg:4.1f}deg | brk={int(plant.braked)} "
-          f"| guard={guard_line:<28s}",
+          f"| {guard_line:<28s}",
           end="",
           flush=True,
         )
@@ -442,13 +506,13 @@ def run_viewer(
 
 def _parse_args() -> argparse.Namespace:
   parser = argparse.ArgumentParser(
-    description="P2 500 Hz PD + A0 / A1 State Machine interactive GLFW MuJoCo viewer."
+    description="P2 500 Hz PD + A0 / A1 / B (Student) interactive GLFW MuJoCo viewer."
   )
   parser.add_argument(
     "--mode",
-    choices=("a0", "a1"),
+    choices=("a0", "a1", "b"),
     default="a1",
-    help="State machine mode: a0 (command-only) or a1 (guarded, default).",
+    help="Controller mode: a0 (cmd-only), a1 (guarded, default), or b (Student MLP).",
   )
   parser.add_argument(
     "--pose",
@@ -459,8 +523,9 @@ def _parse_args() -> argparse.Namespace:
   parser.add_argument(
     "--pd-only",
     action="store_true",
-    help="Disable .pt loading and run pure 500 Hz PD standby hold.",
+    help="Disable .pt loading for A0/A1 and run pure 500 Hz PD standby hold.",
   )
+  parser.add_argument("--student", type=Path, default=None, help="Override Student B .pt path.")
   parser.add_argument("--e1", type=Path, default=None, help="Override Expert 1 .pt path.")
   parser.add_argument("--e2", type=Path, default=None, help="Override Expert 2 .pt path.")
   parser.add_argument("--e3", type=Path, default=None, help="Override Expert 3 .pt path.")
@@ -486,4 +551,10 @@ if __name__ == "__main__":
     if override is not None:
       ckpts[eid] = override
 
-  run_viewer(mode=args.mode, pose=args.pose, checkpoints=ckpts, device=args.device)
+  run_viewer(
+    mode=args.mode,
+    pose=args.pose,
+    checkpoints=ckpts,
+    student_ckpt=args.student,
+    device=args.device,
+  )
