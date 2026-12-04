@@ -220,5 +220,11 @@ Before the experts come in, we first build the model with initial states in p2_c
 Complete state machine control see: statemachine_breif.drawio
 
 
+# Known issue
+
+One of the known issue is that when comes from expert 1 to expert 2, also we have the same command for height using A1, but we still can see that there is a sudden height change, one of the reason is that the two trained with different methods, as a result when switching from expert 1 to expert 2 the height was handled differently (two experts have different height error after training) and leads to that sudden drop.
+
+
+
 
 
