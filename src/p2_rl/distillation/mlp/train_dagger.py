@@ -274,6 +274,12 @@ def _dagger_episode(
       (2.0, UserCommand(target_height=STAND_HEIGHT, forward_vel=0.60), 0.0),
     ]
     for dur_s, cmd, posture in plan:
+      # A1 finishes the kneel before it honours H. The Student cannot see that pending
+      # request, so "H while still kneeling up" would label one pose with two opposite
+      # motions (keep going up here, go down in E4). Stop here if the kneel is not done.
+      if cmd.request_four_feet and not teacher.kneel_locked:
+        survived = False
+        break
       if not _seg(dur_s, cmd, posture):
         survived = False
         break

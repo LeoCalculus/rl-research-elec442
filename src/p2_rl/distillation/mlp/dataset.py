@@ -8,7 +8,18 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
-from p2_rl.distillation.codec import CONT_ACTION_DIM, FOLD_SCALE, FRAME_DIM, LEG_SCALE
+from p2_rl.distillation.codec import (
+  CONT_ACTION_DIM,
+  FOLD_CENTER,
+  FOLD_SCALE,
+  FRAME_DIM,
+  LEG_SCALE,
+  hold_fold_target,
+)
+from p2_rl.p2.p2_constants import BODY_JOINTS, PRONE_JOINT_POS
+
+# Fold zero-point of the proprioception (joint_pos_rel is relative to the prone pose).
+_DEFAULT_FOLD_POS = np.array([PRONE_JOINT_POS.get(n, 0.0) for n in BODY_JOINTS], dtype=np.float32)
 
 
 ##
@@ -194,6 +205,12 @@ def load_train_val_datasets(
   if skip_stall:
     action, shifted = compute_skip_stall_targets(action, proprio_clean, user_cmd, episode_id)
     print(f"[DATA] Skip-Stall Lookahead unblocked {shifted:,} / {len(action):,} dwell frames")
+
+  # Braked frames: use the fixed fold target that holds that end pose, as encode_control now
+  # does (recordings made before that stored the measured fold angle; this is a no-op on new ones).
+  braked = action[:, 20] >= 0.5
+  fold_abs = proprio_clean[braked, 46:48] + _DEFAULT_FOLD_POS[None, :]
+  action[braked, 16:18] = (hold_fold_target(fold_abs) - FOLD_CENTER[None, :]) / FOLD_SCALE[None, :]
 
   hist_idx = build_history_indices(episode_id, history_len)
   train_idx, val_idx = split_episodes(episode_id, val_fraction=val_fraction, seed=seed)

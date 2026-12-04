@@ -24,6 +24,12 @@ if TYPE_CHECKING:
 
 DEFAULT_STUDENT_DIR = Path(__file__).resolve().parent / "mlp" / "checkpoint"
 
+# Brake hysteresis. The Student cannot observe the brake state, so near a transform's start
+# or end its brake output hovers around 0.5 and a single 0.5 threshold makes the RH-17 brakes
+# chatter. The brake only closes above BRAKE_ON_PROB and only opens below BRAKE_OFF_PROB.
+BRAKE_ON_PROB = 0.7
+BRAKE_OFF_PROB = 0.3
+
 
 def find_default_student_checkpoint() -> Path:
   """Prefer Stage 3 PPO -> Stage 2 DAgger -> Stage 1 BC checkpoint if present."""
@@ -111,4 +117,6 @@ class StudentController:
     # Single neural network forward pass (no experts, no phase clock, no FSM!).
     act_21 = self.policy.act_deterministic(obs)
     self.last_brake_prob = float(act_21[20])
+    threshold = BRAKE_OFF_PROB if self.plant.braked else BRAKE_ON_PROB
+    act_21[20] = 1.0 if self.last_brake_prob >= threshold else 0.0
     return decode_control(act_21, current_fold_pos=self.plant.fold_pos, brake_is_logit=False)

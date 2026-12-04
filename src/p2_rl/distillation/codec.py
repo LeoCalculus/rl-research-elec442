@@ -95,6 +95,38 @@ ARM_CENTER, ARM_SCALE = _compute_bounds(ARM_DEPLOY_NAMES, min_half_span=0.35, ma
 
 
 ##
+# Fold target that holds a braked end pose (label used while the RH-17 brakes are locked)
+##
+
+def _load_fold_hold_table() -> tuple[np.ndarray, np.ndarray]:
+  """Return (measured, commanded) fold angles at the four-feet and upright-kneel ends, each (2, 2)."""
+  ref = np.load(DEFAULT_KNEEL_REFERENCE)
+  names = [str(n) for n in ref["joint_names"]]
+  cols = [names.index(n) for n in BODY_JOINTS]
+  measured = ref["joint_pos_actual"][[0, -1]][:, cols].astype(np.float32)
+  commanded = ref["joint_pos"][[0, -1]][:, cols].astype(np.float32)
+  return measured, commanded
+
+
+FOLD_HOLD_MEASURED, FOLD_HOLD_TARGET = _load_fold_hold_table()
+
+
+def hold_fold_target(fold_pos: np.ndarray) -> np.ndarray:
+  """Commanded fold angles that hold the nearer end pose (four-feet or upright kneel).
+
+  While the brakes are locked the Teacher's fold target is just the measured angle (the motor
+  is off). A Student trained on that learns "target = wherever the fold is now", so if it ever
+  opens the brake by mistake nothing pulls the fold back and the body sags. The label used
+  instead is the fixed target that holds that end pose with the motors alone.
+
+  Accepts absolute fold angles of shape (2,) or (N, 2).
+  """
+  fold_pos = np.asarray(fold_pos, dtype=np.float32)
+  dist = np.sum((fold_pos[..., None, :] - FOLD_HOLD_MEASURED) ** 2, axis=-1)
+  return FOLD_HOLD_TARGET[np.argmin(dist, axis=-1)]
+
+
+##
 # Encode / decode helpers for 5D user command and 21D unified hardware action
 ##
 
@@ -119,7 +151,8 @@ def encode_control(ctrl: JointControl) -> np.ndarray:
   out = np.zeros(ACTION_DIM, dtype=np.float32)
   out[0:12] = (ctrl.leg_pos - LEG_CENTER) / LEG_SCALE
   out[12:16] = ctrl.wheel_vel / WHEEL_VEL_SCALE
-  out[16:18] = (ctrl.fold_pos - FOLD_CENTER) / FOLD_SCALE
+  fold_pos = hold_fold_target(ctrl.fold_pos) if ctrl.braked else ctrl.fold_pos
+  out[16:18] = (fold_pos - FOLD_CENTER) / FOLD_SCALE
   arm_dep = np.array([ctrl.arm_pos[i] for i in ARM_DEPLOY_INDICES], dtype=np.float32)
   out[18:20] = (arm_dep - ARM_CENTER) / ARM_SCALE
   out[20] = 1.0 if ctrl.braked else 0.0
