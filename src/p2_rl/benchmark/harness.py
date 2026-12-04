@@ -101,8 +101,8 @@ class SegmentStats:
 class BenchPlant(P2Plant):
   """Headless P2Plant feeding identical noisy proprioception to A0, A1, and B."""
 
-  def __init__(self) -> None:
-    super().__init__(visuals=False)
+  def __init__(self, visuals: bool = False) -> None:
+    super().__init__(visuals=visuals)
     m = self.model
     self._tyre_geom_ids = np.array(
       [m.geom(f"{leg}_wheel_collision").id for leg in LEGS], dtype=int
@@ -195,8 +195,9 @@ class BenchRunner:
     self,
     student_ckpt: Path | str | None = None,
     device: str = "cpu",
+    visuals: bool = False,
   ):
-    self.plant = BenchPlant()
+    self.plant = BenchPlant(visuals=visuals)
     self.experts = ExpertBank(checkpoints=DEFAULT_CHECKPOINTS, device=device)
     self.a0 = A0StateMachine(plant=self.plant, experts=self.experts)
     self.a1 = A1StateMachine(plant=self.plant, experts=self.experts)
